@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>窗台 — 打开就能待一会儿</title>
-  <meta name="description" content="一个打开就能待一会儿的网页。窗外跟着你所在城市的真实时间与天气变化，窗台上留着你的纸条和一株记得你浇水的绿萝。" />
+  <meta name="description" content="一个打开就能待一会儿的网页。窗外跟着你所在城市的真实时间与天气变化，窗台上留着你的纸条、热茶、小猫和一株记得你浇水的绿萝。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23232a32'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%236c94b2'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%23232a32' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%237c5c44'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e8a78'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%234aa8eb'/%3E%3Ccircle cx='40' cy='21' r='6' fill='%23ffe082'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%23593319' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%23b56b3b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css?v=20261207" />
 </head>
-<body data-time="day" data-weather="clear" data-window="closed" data-curtain="open" data-lamp="auto">
+<body data-time="day" data-weather="clear" data-scenery="sea" data-window="closed" data-curtain="open" data-lamp="auto">
   <!-- 顶部极简工具栏 -->
   <header class="topbar" aria-label="窗台控制栏">
     <div class="topbar-left">
@@ -20,7 +20,7 @@
         <span id="city-name">深圳</span>
         <svg class="icon-xs" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" id="weather-btn" class="pill-btn weather-pill" aria-haspopup="dialog" aria-expanded="false" title="点击可试看天色、调节音量或唤来小猫">
+      <button type="button" id="weather-btn" class="pill-btn weather-pill" aria-haspopup="dialog" aria-expanded="false" title="点击可试看天色、切换窗景、调节音量">
         <span id="weather-icon" class="weather-glyph" aria-hidden="true">☀</span>
         <span id="weather-text">晴 · 24°</span>
         <span class="dot-sep" aria-hidden="true">·</span>
@@ -77,8 +77,8 @@
     </div>
   </div>
 
-  <!-- 拨动天色、音量与小猫浮层 -->
-  <div id="preview-popover" class="popover" role="dialog" aria-label="试看天色、环境音与小猫" hidden>
+  <!-- 拨动天色、窗景、音量与小猫浮层 -->
+  <div id="preview-popover" class="popover" role="dialog" aria-label="试看天色、窗景与环境音" hidden>
     <div class="popover-header">
       <span class="popover-title">试看天色与氛围</span>
       <button type="button" id="reset-live-btn" class="text-btn">回到此刻</button>
@@ -103,7 +103,6 @@
         <button type="button" class="chip-btn" data-val="thunder">雷雨</button>
       </div>
     </div>
-
     <div class="preview-group">
       <div class="preset-label">窗景</div>
       <div class="chip-grid" data-preview-group="scenery">
@@ -121,8 +120,8 @@
     </div>
 
     <div class="popover-inline-row">
-      <span class="preset-label" style="margin:0">窗台小猫</span>
-      <button type="button" id="cat-summon-btn" class="chip-btn">让小猫歇会儿</button>
+      <span class="preset-label" style="margin:0" id="cat-status-label">窗台小猫：午睡中</span>
+      <button type="button" id="cat-summon-btn" class="chip-btn">暂离窗台</button>
     </div>
 
     <div class="preview-meta">
@@ -142,6 +141,11 @@
         <div class="window-aperture" id="window-aperture">
           <!-- 天空渐变 -->
           <div class="sky-layer" aria-hidden="true"></div>
+
+          <!-- 晴天柔和太阳（白昼高挂，黎明/黄昏贴近地平线） -->
+          <div class="sun-layer" aria-hidden="true">
+            <span class="sun-orb"></span>
+          </div>
 
           <!-- 星空层 -->
           <div class="stars-layer" id="stars-layer" aria-hidden="true"></div>
@@ -164,7 +168,7 @@
             </svg>
           </div>
 
-          <!-- 远方缓慢掠过的飞鸟（白昼晴/多云可见） -->
+          <!-- 远方缓慢掠过的飞鸟 -->
           <div class="birds-layer" aria-hidden="true">
             <svg class="bird-flock" viewBox="0 0 160 54" width="130" height="44">
               <path d="M12 28q8-9 16 0q8-9 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -173,7 +177,7 @@
             </svg>
           </div>
 
-          <!-- 多套可切换原创窗景（城市 / 山湖 / 海港 / 屋檐） -->
+          <!-- 4 套色彩分明的可切换原创窗景 -->
           <div class="skyline-layer" aria-hidden="true">
             <!-- 1. 城市天际线 -->
             <div class="scenery-set scenery-city">
@@ -186,67 +190,68 @@
               </svg>
             </div>
 
-            <!-- 2. 远山与湖畔 -->
+            <!-- 2. 翠色远山与碧湖 -->
             <div class="scenery-set scenery-hills">
               <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
-                <path d="M0 260V176Q130 92 270 144T560 122T870 148T1200 112V260Z" fill="currentColor"/>
+                <path d="M0 260V170Q140 78 290 138T590 108T890 140T1200 98V260Z" fill="var(--hill-far)"/>
               </svg>
               <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
-                <path d="M0 240V152Q170 104 340 156T720 142T1030 162T1200 138V240Z" fill="currentColor"/>
-                <!-- 静谧湖面微光 -->
-                <rect x="0" y="188" width="1200" height="52" fill="rgba(255,255,255,0.08)"/>
-                <path d="M220 205h110M480 214h150M760 204h96M940 218h120" stroke="rgba(255,255,255,0.2)" stroke-width="2" stroke-linecap="round"/>
-                <!-- 湖岸几盏远灯 -->
+                <path d="M0 240V148Q175 96 355 152T730 132T1030 156T1200 130V240Z" fill="var(--hill-near)"/>
+                <rect x="0" y="182" width="1200" height="58" fill="var(--water-surface)"/>
+                <path d="M180 198h125M440 212h170M740 200h110M935 216h130" stroke="rgba(255,255,255,0.34)" stroke-width="2.2" stroke-linecap="round"/>
+                <!-- 湖畔小屋与远灯 -->
+                <path d="M812 182v-14l14-10 14 10v14z" fill="var(--hill-near)"/>
                 <g class="city-lights">
-                  <circle cx="290" cy="182" r="2.8" fill="#ffe6ae"/>
-                  <circle cx="312" cy="184" r="2.2" fill="#f5c97b"/>
-                  <circle cx="810" cy="178" r="2.6" fill="#ffe6ae"/>
-                  <circle cx="834" cy="180" r="2.1" fill="#f5c97b"/>
-                  <circle cx="852" cy="181" r="2.4" fill="#ffe6ae"/>
+                  <rect x="822" y="172" width="6" height="6" rx="1" fill="#ffe7a3"/>
+                  <circle cx="290" cy="176" r="2.8" fill="#ffe7a3"/>
+                  <circle cx="312" cy="178" r="2.2" fill="#f7c86d"/>
                 </g>
               </svg>
             </div>
 
-            <!-- 3. 海港与灯塔 -->
+            <!-- 3. 蔚蓝海港与红顶灯塔 -->
             <div class="scenery-set scenery-sea">
               <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
-                <path d="M0 260V190Q240 164 460 186T920 176T1200 188V260Z" fill="currentColor" opacity="0.65"/>
+                <path d="M0 260V188Q240 160 470 184T920 174T1200 186V260Z" fill="var(--hill-far)" opacity="0.72"/>
               </svg>
               <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
-                <!-- 海面 -->
-                <rect x="0" y="168" width="1200" height="72" fill="currentColor" opacity="0.88"/>
-                <path d="M90 190h120M340 204h160M640 194h130M960 208h140" stroke="rgba(255,255,255,0.18)" stroke-width="2" stroke-linecap="round"/>
-                <!-- 防波堤与小灯塔 -->
-                <path d="M780 182h420v16H780z" fill="currentColor"/>
-                <path d="M846 182l6-74h18l6 74z" fill="currentColor"/>
-                <rect x="849" y="96" width="24" height="12" rx="2" fill="currentColor"/>
-                <path d="M847 96l14-12 14 12z" fill="currentColor"/>
+                <rect x="0" y="164" width="1200" height="76" fill="var(--water-surface)"/>
+                <path d="M90 186h130M330 202h175M620 192h140M950 208h145" stroke="rgba(255,255,255,0.3)" stroke-width="2.2" stroke-linecap="round"/>
+                <!-- 远帆 -->
+                <path d="M268 166l16-30 10 30z" fill="rgba(255,255,255,0.78)"/>
+                <path d="M262 166h38l-6 6h-26z" fill="#3a4c60"/>
+                <!-- 防波堤与白身红顶灯塔 -->
+                <path d="M775 178h425v18H775z" fill="var(--skyline-near)"/>
+                <path d="M846 178l6-76h20l6 76z" fill="#eef4f8"/>
+                <path d="M849 144h26l2 14h-30z" fill="#d95d47"/>
+                <rect x="849" y="90" width="26" height="12" rx="2" fill="#2c3a4a"/>
+                <path d="M846 90l16-14 16 14z" fill="#d95d47"/>
                 <g class="city-lights">
-                  <circle cx="861" cy="102" r="5" fill="#ffe5a3"/>
-                  <polygon points="861,102 680,74 680,130" fill="rgba(255,232,166,0.22)"/>
-                  <circle cx="1010" cy="176" r="2.5" fill="#f5c97b"/>
-                  <circle cx="1046" cy="176" r="2.5" fill="#ffe6ae"/>
+                  <circle cx="862" cy="96" r="5.5" fill="#ffe69b"/>
+                  <polygon points="862,96 660,64 660,128" fill="rgba(255,235,165,0.28)"/>
+                  <circle cx="1010" cy="172" r="2.8" fill="#f7c86d"/>
+                  <circle cx="1046" cy="172" r="2.8" fill="#ffe7a3"/>
                 </g>
               </svg>
             </div>
 
-            <!-- 4. 老街屋檐与树梢 -->
+            <!-- 4. 老街屋檐与翠绿树梢 -->
             <div class="scenery-set scenery-rooftops">
               <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
-                <path d="M0 260V170l85-38 85 38h40l95-44 95 44h60l90-36 90 36h70l100-46 100 46h60l115-40 115 40V260Z" fill="currentColor"/>
+                <path d="M0 260V170l85-38 85 38h40l95-44 95 44h60l90-36 90 36h70l100-46 100 46h60l115-40 115 40V260Z" fill="var(--roof-far)"/>
               </svg>
               <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
-                <path d="M0 240V156l110-46 110 46v-16h24v26l126-54 126 54h44l120-48 120 48v-22h22v28l114-50 114 50 170-32V240Z" fill="currentColor"/>
-                <!-- 右侧轻摇树冠剪影 -->
-                <circle cx="1090" cy="140" r="46" fill="currentColor"/>
-                <circle cx="1144" cy="126" r="38" fill="currentColor"/>
-                <circle cx="1042" cy="156" r="32" fill="currentColor"/>
+                <path d="M0 240V156l110-46 110 46v-16h24v26l126-54 126 54h44l120-48 120 48v-22h22v28l114-50 114 50 170-32V240Z" fill="var(--roof-near)"/>
+                <!-- 右侧翠绿树冠 -->
+                <circle cx="1088" cy="142" r="46" fill="var(--tree-crown)"/>
+                <circle cx="1144" cy="128" r="38" fill="var(--tree-crown-light)"/>
+                <circle cx="1042" cy="158" r="32" fill="var(--tree-crown-light)"/>
                 <!-- 阁楼暖灯 -->
                 <g class="city-lights">
-                  <rect x="102" y="148" width="12" height="14" rx="1.5" fill="#ffe4a8"/>
-                  <rect x="362" y="152" width="12" height="14" rx="1.5" fill="#f5c97b"/>
-                  <rect x="652" y="150" width="14" height="14" rx="1.5" fill="#ffe4a8"/>
-                  <rect x="910" y="154" width="12" height="14" rx="1.5" fill="#f5c97b"/>
+                  <rect x="102" y="148" width="12" height="14" rx="1.5" fill="#ffe49e"/>
+                  <rect x="362" y="152" width="12" height="14" rx="1.5" fill="#f7c86d"/>
+                  <rect x="652" y="150" width="14" height="14" rx="1.5" fill="#ffe49e"/>
+                  <rect x="910" y="154" width="12" height="14" rx="1.5" fill="#f7c86d"/>
                 </g>
               </svg>
             </div>
@@ -283,15 +288,20 @@
             <span class="lamp-cone" aria-hidden="true"></span>
           </button>
 
-          <!-- 窗角极淡天气铭牌（点击直达天气预报 Tab） -->
-          <button type="button" class="window-plaque" id="window-plaque" title="点击查看详细天气预报 (W)">
-            <span id="plaque-title">《白昼晴光》</span>
-            <span class="plaque-sep" aria-hidden="true">·</span>
-            <span id="plaque-meta">体感 --°</span>
-          </button>
+          <!-- 窗底居中：天气铭牌 + 快速换窗景按钮 -->
+          <div class="window-bottom-dock">
+            <button type="button" class="window-plaque" id="window-plaque" title="点击查看详细天气预报 (W)">
+              <span id="plaque-title">《白昼晴光》</span>
+              <span class="plaque-sep" aria-hidden="true">·</span>
+              <span id="plaque-meta">体感 --°</span>
+            </button>
+            <button type="button" class="window-scenery-btn" id="scenery-cycle-btn" title="切换窗外景色 (V)">
+              <span id="scenery-cycle-label">海港</span>
+            </button>
+          </div>
         </div>
 
-        <!-- 左右亚麻窗帘 -->
+        <!-- 左右孔雀青亚麻窗帘 -->
         <div class="curtains" aria-hidden="true">
           <div class="curtain-rod"></div>
           <button type="button" class="curtain curtain-left" id="curtain-left" aria-label="拉动左侧窗帘" tabindex="-1"></button>
@@ -304,7 +314,7 @@
     <section class="windowsill-area" aria-label="窗台物件">
       <div class="wood-ledge">
         <div class="sill-surface">
-          <!-- 左侧：可捧起的热茶杯子 + 今日留意日历卡 -->
+          <!-- 左侧：青瓷热茶杯 + 今日留意日历卡 -->
           <div class="sill-left-cluster">
             <button type="button" class="mug-wrap" id="mug-btn" aria-label="捧起热茶，暖一暖手" title="捧起热茶，暖一暖手">
               <span class="steam-group" id="mug-steam" aria-hidden="true">
@@ -313,12 +323,12 @@
                 <span class="steam-wisp w3"></span>
               </span>
               <svg class="mug-svg" viewBox="0 0 64 58" aria-hidden="true">
-                <ellipse cx="28" cy="52" rx="20" ry="4" fill="rgba(16,18,22,0.28)"/>
-                <path d="M44 21h6c5 0 8 3.5 8 8.5S55 38 50 38h-6" fill="none" stroke="#cfd8de" stroke-width="4.5" stroke-linecap="round"/>
-                <path d="M12 16h32v24c0 6.5-5.2 11.5-11.8 11.5h-8.4C17.2 51.5 12 46.5 12 40V16z" fill="#e1e8ed"/>
-                <path d="M12 16h32v4H12z" fill="#eef3f6"/>
-                <ellipse cx="28" cy="16" rx="16" ry="3.2" fill="#bcc8d0"/>
-                <ellipse cx="28" cy="16.4" rx="13.5" ry="2.2" fill="#6b4b35"/>
+                <ellipse cx="28" cy="52" rx="20" ry="4" fill="rgba(28,16,8,0.28)"/>
+                <path d="M44 21h6c5 0 8 3.5 8 8.5S55 38 50 38h-6" fill="none" stroke="#9fd3dc" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M12 16h32v24c0 6.5-5.2 11.5-11.8 11.5h-8.4C17.2 51.5 12 46.5 12 40V16z" fill="#c7e6ec"/>
+                <path d="M12 16h32v4H12z" fill="#e2f4f7"/>
+                <ellipse cx="28" cy="16" rx="16" ry="3.2" fill="#9bcad4"/>
+                <ellipse cx="28" cy="16.4" rx="13.5" ry="2.2" fill="#8b4e2b"/>
               </svg>
             </button>
 
@@ -356,9 +366,8 @@
             </div>
           </div>
 
-          <!-- 右侧：绿萝植物 + 黄昏猫咪 -->
+          <!-- 右侧：鲜活绿萝盆栽 + 随时间作息的窗台小猫 -->
           <div class="sill-right-cluster">
-            <!-- 绿萝盆栽 -->
             <div class="plant-zone" id="plant-zone">
               <div class="plant-tooltip" id="plant-tooltip" role="status" aria-live="polite" hidden>
                 <div class="plant-tip-row">
@@ -366,6 +375,7 @@
                   <span id="plant-days-text" class="plant-days">陪你的第 1 天</span>
                 </div>
                 <div class="plant-tip-sub" id="plant-status-text">还没浇过水</div>
+                <div class="plant-progress-dots" id="plant-progress-dots" aria-hidden="true"></div>
                 <div class="plant-tip-actions">
                   <button type="button" id="water-btn" class="small-solid-btn">浇一点水</button>
                 </div>
@@ -375,47 +385,51 @@
                 <div class="water-drops-fx" id="water-drops-fx" aria-hidden="true"></div>
                 <svg id="plant-svg" class="plant-svg" viewBox="0 0 130 148" aria-hidden="true">
                   <g id="plant-foliage"></g>
-                  <!-- 哑光青灰陶盆 -->
-                  <ellipse cx="65" cy="141" rx="34" ry="5" fill="rgba(16,14,12,0.32)"/>
-                  <path d="M38 100h54l-6 38c-.6 3-3 5-6 5H50c-3 0-5.4-2-6-5l-6-38z" fill="#6b7b84"/>
-                  <path d="M38 100h54l-2 11H40l-2-11z" fill="#586770" opacity="0.55"/>
-                  <rect x="33" y="92" width="64" height="10" rx="4" fill="#7c8d96"/>
-                  <ellipse cx="65" cy="95" rx="25" ry="3.5" fill="#3a2f28"/>
+                  <!-- 珊瑚赤陶花盆 -->
+                  <ellipse cx="65" cy="141" rx="34" ry="5" fill="rgba(26,14,8,0.3)"/>
+                  <path d="M38 100h54l-6 38c-.6 3-3 5-6 5H50c-3 0-5.4-2-6-5l-6-38z" fill="#d96c4a"/>
+                  <path d="M38 100h54l-2 11H40l-2-11z" fill="#be5737" opacity="0.55"/>
+                  <rect x="33" y="92" width="64" height="10" rx="4" fill="#ea7e5b"/>
+                  <ellipse cx="65" cy="95" rx="25" ry="3.5" fill="#472d1f"/>
                 </svg>
               </button>
             </div>
 
-            <!-- 窗台猫咪（白天蜷缩睡觉，黄昏/夜晚坐起看窗外） -->
+            <!-- 窗台猫咪（白天/黎明蜷缩打盹，黄昏/夜晚坐起看窗外） -->
             <button type="button" class="cat-btn" id="cat-btn" data-pose="sleep" aria-label="窗台上的猫，轻点它会发出很轻的一声">
-              <span class="cat-bubble" id="cat-bubble" aria-hidden="true">喵…</span>
+              <span class="cat-bubble" id="cat-bubble" aria-hidden="true">呼噜…</span>
               <span class="cat-zzz" aria-hidden="true"><span>z</span><span>Z</span></span>
               <svg class="cat-svg" viewBox="0 0 100 92" aria-hidden="true">
-                <ellipse cx="48" cy="87" rx="28" ry="4" fill="rgba(12,14,18,0.32)"/>
+                <ellipse cx="48" cy="87" rx="28" ry="4" fill="rgba(20,12,8,0.3)"/>
                 <!-- 醒着坐姿（黄昏/夜晚） -->
                 <g class="cat-pose-awake">
                   <path class="cat-tail" d="M68 78c13-2 21-10 19-21-1.2-6-7-7-8-2" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
                   <path d="M27 84c0-18 5-35 16-42 6-4 14-4 20 1 8 7 11 23 10 41H27z" fill="currentColor"/>
+                  <!-- 红色小项圈 -->
+                  <path d="M37 44q11 4.5 22 0" fill="none" stroke="#e0654a" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="48" cy="48" r="2.3" fill="#ffd166"/>
                   <g class="cat-head">
                     <circle cx="48" cy="31" r="15" fill="currentColor"/>
                     <path class="cat-ear-l" d="M35 24 34 10l12 8z" fill="currentColor"/>
                     <path class="cat-ear-r" d="M61 24 62 10l-12 8z" fill="currentColor"/>
-                    <circle class="cat-eye" cx="43" cy="30" r="1.7" fill="#e9c87a"/>
-                    <circle class="cat-eye" cx="53" cy="30" r="1.7" fill="#e9c87a"/>
+                    <path d="M37 21l-.5-7 6.5 4.5z" fill="#e89a95" opacity="0.65"/>
+                    <path d="M59 21l.5-7-6.5 4.5z" fill="#e89a95" opacity="0.65"/>
+                    <circle class="cat-eye" cx="43" cy="30" r="2" fill="#ffd166"/>
+                    <circle class="cat-eye" cx="53" cy="30" r="2" fill="#ffd166"/>
                   </g>
                 </g>
-                <!-- 蜷缩睡姿（白天/黎明） -->
+                <!-- 蜷缩打盹（白天/黎明） -->
                 <g class="cat-pose-sleep">
-                  <!-- 蜷缩毛团身体 -->
-                  <path class="cat-sleep-body" d="M20 84c0-16 13-26 30-26 17 0 29 10 29 26H20z" fill="currentColor"/>
-                  <!-- 乖巧环在身前的尾巴 -->
+                  <path class="cat-sleep-body" d="M18 84c0-16 14-27 32-27 17 0 29 11 29 27H18z" fill="currentColor"/>
                   <path d="M74 82c8 0 12-4 11-9-1-4-6-5-11-3" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
-                  <!-- 枕在爪子上的圆头与闭着的睡眼 -->
                   <g class="cat-sleep-head">
-                    <circle cx="34" cy="70" r="13" fill="currentColor"/>
+                    <circle cx="34" cy="70" r="13.5" fill="currentColor"/>
                     <path d="M23 63 22 52l10 6z" fill="currentColor"/>
                     <path d="M44 63 46 52l-10 6z" fill="currentColor"/>
-                    <path d="M27.5 71.5q3 2.6 6 0" fill="none" stroke="#9aa8b4" stroke-width="1.5" stroke-linecap="round"/>
-                    <path d="M36.5 71.5q3 2.6 6 0" fill="none" stroke="#9aa8b4" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M25 61l-.4-5.5 5 3.5z" fill="#e89a95" opacity="0.65"/>
+                    <path d="M42 61l.4-5.5-5 3.5z" fill="#e89a95" opacity="0.65"/>
+                    <path d="M27.5 71.5q3 2.8 6 0" fill="none" stroke="#ffd166" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M36.5 71.5q3 2.8 6 0" fill="none" stroke="#ffd166" stroke-width="1.6" stroke-linecap="round"/>
                   </g>
                 </g>
               </svg>
@@ -425,7 +439,7 @@
 
         <!-- 窗台木质前缘 + 内嵌抽屉拉手 + 桌面快捷键提示 -->
         <div class="wood-apron">
-          <span class="shortcut-hint" aria-hidden="true"><kbd>N</kbd> 写一句 · <kbd>L</kbd> 吊灯 · <kbd>O</kbd> 开窗 · <kbd>F</kbd> 专注 · <kbd>W</kbd> 天气</span>
+          <span class="shortcut-hint" aria-hidden="true"><kbd>N</kbd> 写一句 · <kbd>V</kbd> 换窗景 · <kbd>L</kbd> 吊灯 · <kbd>O</kbd> 开窗 · <kbd>F</kbd> 专注 · <kbd>W</kbd> 天气</span>
           <button type="button" id="drawer-sill-btn" class="brass-pull" aria-controls="notes-drawer" aria-expanded="false" title="拉开抽屉，翻看过去的纸条 (D)">
             <span class="brass-bar"></span>
             <span class="brass-label">抽屉</span>
@@ -442,7 +456,7 @@
   <!-- 手机端聚焦写字时的背景遮罩 -->
   <div id="note-focus-backdrop" class="note-focus-backdrop" hidden></div>
 
-  <!-- 抽屉遮罩与双标签抽屉（句子 + 天气） -->
+  <!-- 抽屉遮罩与居中下弹框抽屉（纸条 + 天气预报） -->
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
   <aside id="notes-drawer" class="notes-drawer" aria-label="窗台抽屉" aria-hidden="true">
     <div class="drawer-handle-bar" aria-hidden="true"></div>
@@ -515,6 +529,6 @@
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=20261207"></script>
 </body>
 </html>

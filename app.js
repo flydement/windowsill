@@ -601,6 +601,34 @@
       osc.start(now);
       osc.stop(now + 0.5);
     }
+
+    playCatPurr() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      const gain = this.ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(64, now);
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(24, now);
+      lfoGain.gain.setValueAtTime(0.032, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.88);
+      lfo.stop(now + 0.88);
+    }
   }
 
   /* ==================== Canvas 天气渲染器 ==================== */
@@ -829,6 +857,7 @@
     resetLiveBtn: document.getElementById("reset-live-btn"),
     volumeSlider: document.getElementById("volume-slider"),
     volumeValue: document.getElementById("volume-value"),
+    catStatusLabel: document.getElementById("cat-status-label"),
     catSummonBtn: document.getElementById("cat-summon-btn"),
     sunMeta: document.getElementById("sun-meta"),
     openWeatherTabBtn: document.getElementById("open-weather-tab-btn"),
@@ -844,6 +873,8 @@
     windowPlaque: document.getElementById("window-plaque"),
     plaqueTitle: document.getElementById("plaque-title"),
     plaqueMeta: document.getElementById("plaque-meta"),
+    sceneryCycleBtn: document.getElementById("scenery-cycle-btn"),
+    sceneryCycleLabel: document.getElementById("scenery-cycle-label"),
 
     mugBtn: document.getElementById("mug-btn"),
     mugSteam: document.getElementById("mug-steam"),
@@ -862,6 +893,7 @@
     plantNameBtn: document.getElementById("plant-name-btn"),
     plantDaysText: document.getElementById("plant-days-text"),
     plantStatusText: document.getElementById("plant-status-text"),
+    plantProgressDots: document.getElementById("plant-progress-dots"),
     waterBtn: document.getElementById("water-btn"),
     plantFoliage: document.getElementById("plant-foliage"),
     waterDropsFx: document.getElementById("water-drops-fx"),
@@ -1014,6 +1046,15 @@
     return "night";
   }
 
+  const SCENERY_LABELS = {
+    auto: "随城市",
+    city: "城市",
+    hills: "山湖",
+    sea: "海港",
+    rooftops: "屋檐",
+  };
+  const SCENERY_ORDER = ["city", "hills", "sea", "rooftops"];
+
   function resolveScenery() {
     if (state.prefs.scenery && state.prefs.scenery !== "auto") {
       return state.prefs.scenery;
@@ -1069,7 +1110,7 @@
     dom.localClock.textContent = formatLocalClock(localDate);
     dom.previewBadge.hidden = !state.preview.active;
 
-    // 窗角诗意铭牌
+    // 窗底铭牌与快速换窗景标签
     const poetic = POETIC_TITLES[activeTime]?.[activeWeather] || "窗外即景";
     dom.plaqueTitle.textContent = `《${poetic}》`;
     const feels = Number.isFinite(state.liveWeather.apparentTemp)
@@ -1077,6 +1118,9 @@
       : `${meta.label} ${tempText}`;
     const hum = Number.isFinite(state.liveWeather.humidity) ? ` · 湿度 ${Math.round(state.liveWeather.humidity)}%` : "";
     dom.plaqueMeta.textContent = `${feels}${hum}`;
+    if (dom.sceneryCycleLabel) {
+      dom.sceneryCycleLabel.textContent = `窗景·${SCENERY_LABELS[activeScenery] || "城市"}`;
+    }
 
     // 日出日落小字
     const sunInfo = `今日日出 ${state.liveWeather.sunriseLabel} · 日落 ${state.liveWeather.sunsetLabel}`;
@@ -1101,13 +1145,20 @@
     const isTeaHot = Date.now() < state.teaWarmUntil;
     dom.mugSteam.classList.toggle("is-steaming", isMorning || isTeaHot);
 
-    // 窗台小猫：默认常驻窗台，白天/黎明蜷缩睡觉，黄昏/夜晚坐起看窗外
+    // 窗台小猫：随时间作息——白天/黎明蜷缩打盹，黄昏/夜晚坐起醒着看窗外
     const showCat = state.catOverride !== "hide";
     const isNightAwake = activeTime === "dusk" || activeTime === "night";
     dom.catBtn.hidden = !showCat;
     dom.catBtn.dataset.pose = isNightAwake ? "awake" : "sleep";
-    dom.catBtn.title = isNightAwake ? "摸一摸窗台上的猫" : "小猫正在窗台午睡，轻点摸一摸";
-    dom.catSummonBtn.textContent = showCat ? "让小猫歇会儿" : "唤来小猫";
+    dom.catBtn.title = isNightAwake ? "小猫醒着看窗外，摸一摸它" : "小猫正在窗台打盹，轻点摸一摸";
+    if (dom.catStatusLabel) {
+      dom.catStatusLabel.textContent = !showCat
+        ? "窗台小猫：在屋里歇着"
+        : isNightAwake
+        ? "窗台小猫：醒着看夜景"
+        : "窗台小猫：白天打盹中";
+    }
+    dom.catSummonBtn.textContent = showCat ? "暂离窗台" : "叫回窗台";
     dom.catSummonBtn.classList.toggle("is-active", showCat);
 
     // 顶栏按钮状态
@@ -1506,13 +1557,13 @@
   /* ==================== 绿萝植物渲染与浇水 ==================== */
 
   const LEAF_SPECS = [
-    { stem: "M65 95 Q62 72 52 56", cx: 47, cy: 50, rot: -34, scale: 1.0, fill: "#487f68" },
-    { stem: "M65 95 Q72 72 80 58", cx: 85, cy: 52, rot: 36, scale: 0.96, fill: "#569076" },
-    { stem: "M65 95 Q65 66 64 42", cx: 64, cy: 35, rot: -4, scale: 1.04, fill: "#3e725c" },
-    { stem: "M65 95 Q46 82 32 76", cx: 26, cy: 76, rot: -74, scale: 0.92, fill: "#4f886f" },
-    { stem: "M65 95 Q84 82 98 76", cx: 104, cy: 77, rot: 72, scale: 0.92, fill: "#437962" },
-    { stem: "M65 95 Q42 94 26 105", cx: 21, cy: 112, rot: -118, scale: 0.88, fill: "#5a947a" },
-    { stem: "M65 95 Q88 94 103 106", cx: 108, cy: 113, rot: 118, scale: 0.88, fill: "#3c6e58" },
+    { stem: "M65 95 Q62 72 52 56", cx: 47, cy: 50, rot: -34, scale: 1.0, fill: "#2fa866" },
+    { stem: "M65 95 Q72 72 80 58", cx: 85, cy: 52, rot: 36, scale: 0.96, fill: "#41bd77" },
+    { stem: "M65 95 Q65 66 64 42", cx: 64, cy: 35, rot: -4, scale: 1.04, fill: "#269458" },
+    { stem: "M65 95 Q46 82 32 76", cx: 26, cy: 76, rot: -74, scale: 0.92, fill: "#38b36d" },
+    { stem: "M65 95 Q84 82 98 76", cx: 104, cy: 77, rot: 72, scale: 0.92, fill: "#2a9e5e" },
+    { stem: "M65 95 Q42 94 26 105", cx: 21, cy: 112, rot: -118, scale: 0.88, fill: "#48c47e" },
+    { stem: "M65 95 Q88 94 103 106", cx: 108, cy: 113, rot: 118, scale: 0.88, fill: "#238a51" },
   ];
 
   function renderPlant() {
@@ -1533,25 +1584,25 @@
     let markup = "";
     for (let i = 0; i < leafCount; i++) {
       const l = LEAF_SPECS[i];
-      markup += `<path d="${l.stem}" fill="none" stroke="#37624f" stroke-width="2.4" stroke-linecap="round"/>`;
+      markup += `<path d="${l.stem}" fill="none" stroke="#1f7546" stroke-width="2.4" stroke-linecap="round"/>`;
       markup += `
         <g transform="translate(${l.cx}, ${l.cy}) rotate(${l.rot}) scale(${l.scale})">
           <path d="M0 12 C-12 5 -13 -8 0 -14 C13 -8 12 5 0 12 Z" fill="${l.fill}"/>
-          <path d="M0 10 L0 -10" stroke="rgba(226,246,238,0.42)" stroke-width="1" stroke-linecap="round"/>
+          <path d="M0 10 L0 -10" stroke="rgba(232,255,240,0.48)" stroke-width="1" stroke-linecap="round"/>
         </g>
       `;
     }
 
     if (hasFlower) {
       markup += `
-        <path d="M65 95 Q70 55 74 26" fill="none" stroke="#42725c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M65 95 Q70 55 74 26" fill="none" stroke="#288557" stroke-width="2" stroke-linecap="round"/>
         <g transform="translate(75, 22)">
-          <circle cx="0" cy="-6" r="4.6" fill="#f7fafc"/>
-          <circle cx="5.7" cy="-1.8" r="4.6" fill="#f7fafc"/>
-          <circle cx="3.5" cy="4.8" r="4.6" fill="#f7fafc"/>
-          <circle cx="-3.5" cy="4.8" r="4.6" fill="#f7fafc"/>
-          <circle cx="-5.7" cy="-1.8" r="4.6" fill="#f7fafc"/>
-          <circle cx="0" cy="0" r="3.4" fill="#e0b858"/>
+          <circle cx="0" cy="-6" r="4.6" fill="#ffffff"/>
+          <circle cx="5.7" cy="-1.8" r="4.6" fill="#ffffff"/>
+          <circle cx="3.5" cy="4.8" r="4.6" fill="#ffffff"/>
+          <circle cx="-3.5" cy="4.8" r="4.6" fill="#ffffff"/>
+          <circle cx="-5.7" cy="-1.8" r="4.6" fill="#ffffff"/>
+          <circle cx="0" cy="0" r="3.4" fill="#f5b83d"/>
         </g>
       `;
     }
@@ -1559,6 +1610,15 @@
     dom.plantFoliage.innerHTML = markup;
     dom.plantNameBtn.textContent = state.plant.name || "小绿萝";
     dom.plantDaysText.textContent = `陪你的第 ${daysCompanion} 天`;
+
+    if (dom.plantProgressDots) {
+      let dots = "";
+      for (let i = 1; i <= 7; i++) {
+        dots += `<span class="plant-dot${i <= leafCount ? " is-filled" : ""}"></span>`;
+      }
+      dots += `<span class="plant-dot is-flower${hasFlower ? " is-filled" : ""}"></span>`;
+      dom.plantProgressDots.innerHTML = dots;
+    }
 
     if (wateredToday) {
       dom.plantStatusText.textContent = hasFlower
@@ -2023,14 +2083,26 @@
       }
     });
 
+    function setScenery(val) {
+      state.prefs.scenery = val;
+      saveJSON(STORAGE_KEYS.prefs, state.prefs);
+      applyScene();
+      const label = val === "auto" ? `随城市（${SCENERY_LABELS[resolveScenery()]}）` : SCENERY_LABELS[val];
+      showToast(`窗景已切换为「${label}」`);
+    }
+
+    function cycleScenery() {
+      const current = resolveScenery();
+      const next = SCENERY_ORDER[(SCENERY_ORDER.indexOf(current) + 1) % SCENERY_ORDER.length];
+      setScenery(next);
+    }
+
     dom.previewPopover.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-preview-group] .chip-btn");
       if (!btn) return;
       const group = btn.parentElement.dataset.previewGroup;
       if (group === "scenery") {
-        state.prefs.scenery = btn.dataset.val;
-        saveJSON(STORAGE_KEYS.prefs, state.prefs);
-        applyScene();
+        setScenery(btn.dataset.val);
         return;
       }
       state.preview.active = true;
@@ -2061,11 +2133,14 @@
       const isShowing = !dom.catBtn.hidden;
       state.catOverride = isShowing ? "hide" : "show";
       applyScene();
-      showToast(isShowing ? "小猫回屋里歇会儿了" : "小猫跳上窗台啦");
+      showToast(isShowing ? "小猫回屋里歇会儿了" : "小猫回到窗台啦");
     });
 
     dom.openWeatherTabBtn.addEventListener("click", () => openDrawer("weather"));
     dom.windowPlaque.addEventListener("click", () => openDrawer("weather"));
+    if (dom.sceneryCycleBtn) {
+      dom.sceneryCycleBtn.addEventListener("click", cycleScenery);
+    }
 
     // 窗、窗帘、吊灯、声音、专注、热茶
     dom.windowToggleBtn.addEventListener("click", () => setWindowOpen(!state.prefs.windowOpen));
@@ -2122,15 +2197,19 @@
       }
     });
 
-    // 猫咪交互（白天睡着时轻呼噜，黄昏/夜晚轻喵）
+    // 猫咪交互（白天打盹时轻呼噜，黄昏/夜晚醒着时轻喵）
     dom.catBtn.addEventListener("click", () => {
       const isSleeping = dom.catBtn.dataset.pose === "sleep";
-      dom.catBubble.textContent = isSleeping ? "呼噜…" : "喵…";
-      sound.playCatMeow();
+      dom.catBubble.textContent = isSleeping ? "呼噜呼噜…" : "喵～";
+      if (isSleeping) {
+        sound.playCatPurr();
+      } else {
+        sound.playCatMeow();
+      }
       dom.catBtn.classList.remove("is-meowing");
       void dom.catBtn.offsetWidth;
       dom.catBtn.classList.add("is-meowing");
-      setTimeout(() => dom.catBtn.classList.remove("is-meowing"), 1100);
+      setTimeout(() => dom.catBtn.classList.remove("is-meowing"), 1150);
     });
 
     // 抽屉与双 Tab
@@ -2231,6 +2310,9 @@
         e.preventDefault();
         if (state.focusMode) setFocusMode(false);
         dom.cityBtn.click();
+      } else if (key === "v") {
+        e.preventDefault();
+        cycleScenery();
       } else if (key === "l") {
         e.preventDefault();
         cycleLamp();

@@ -7,50 +7,63 @@
   --font-serif: "Noto Serif SC", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
   --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
-  /* 建筑青灰墙面 + 烟熏胡桃木窗框与窗台 */
-  --wall-top: #dce3e8;
-  --wall-bottom: #c6d0d8;
-  --frame-wood: #3e342e;
-  --frame-wood-inner: #2d2520;
-  --frame-highlight: rgba(236, 244, 250, 0.14);
-  --sill-top: #7e5e46;
-  --sill-mid: #614633;
-  --sill-deep: #463223;
-  --sill-apron: #332318;
+  /* 明快海盐青蓝墙面 + 温润焦糖柚木窗框与窗台 */
+  --wall-top: #cfe6ee;
+  --wall-bottom: #b4d5e3;
+  --frame-wood: #593319;
+  --frame-wood-inner: #402310;
+  --frame-highlight: rgba(255, 240, 220, 0.22);
+  --sill-top: #b86d3b;
+  --sill-mid: #965227;
+  --sill-deep: #6e3918;
+  --sill-apron: #50270f;
 
   /* 天空默认（白昼·晴） */
-  --sky-1: #5a8cb8;
-  --sky-2: #8db5d3;
-  --sky-3: #c7dce8;
-  --sky-4: #e2ebf0;
+  --sky-1: #1f78d1;
+  --sky-2: #4aa8eb;
+  --sky-3: #95d5f8;
+  --sky-4: #daf2ff;
 
-  /* 云、天际线、环境光 */
-  --cloud-color: rgba(246, 250, 253, 0.78);
-  --cloud-opacity: 0.42;
-  --skyline-far: #718aa0;
-  --skyline-near: #4a6073;
+  /* 多彩窗景专属色 */
+  --cloud-color: rgba(255, 255, 255, 0.88);
+  --cloud-opacity: 0.44;
+  --skyline-far: #5691c4;
+  --skyline-near: #2e6091;
+  --hill-far: #4da38b;
+  --hill-near: #2c7a62;
+  --water-surface: #3688c2;
+  --roof-far: #627fa1;
+  --roof-near: #3f5878;
+  --tree-crown: #288557;
+  --tree-crown-light: #3ca36e;
+
   --city-light-opacity: 0;
   --stars-opacity: 0;
   --moon-opacity: 0;
+  --sun-opacity: 0.92;
+  --sun-top: 14%;
+  --sun-left: 20%;
+  --sun-color: #fff2b2;
+  --sun-glow: rgba(255, 232, 148, 0.65);
   --lamp-opacity: 0;
-  --glass-reflect-opacity: 0.17;
+  --glass-reflect-opacity: 0.16;
   --fog-opacity: 0;
 
-  /* 文本、冷石膏白纸面与松石青点缀 */
-  --ink: #1e262e;
-  --ink-soft: #4f5e6b;
-  --ink-faint: #7b8a97;
-  --paper: #f3f6f8;
-  --paper-alt: #e9eff3;
-  --paper-edge: #d3dde5;
-  --accent: #2d6a62;
-  --accent-hover: #22544d;
-  --star-color: #d4963a;
+  /* 文本、冷瓷白纸面与孔雀翡翠青点缀 */
+  --ink: #172733;
+  --ink-soft: #435c6e;
+  --ink-faint: #6f8696;
+  --paper: #f6fafc;
+  --paper-alt: #eaf3f7;
+  --paper-edge: #cbe0ea;
+  --accent: #1e8a78;
+  --accent-hover: #166f60;
+  --star-color: #f0a429;
 
   /* 顶栏 */
-  --topbar-bg: rgba(236, 241, 245, 0.72);
-  --topbar-border: rgba(30, 42, 54, 0.1);
-  --topbar-ink: #1f2933;
+  --topbar-bg: rgba(235, 246, 250, 0.78);
+  --topbar-border: rgba(24, 62, 82, 0.12);
+  --topbar-ink: #172d3b;
 
   --ease-soft: cubic-bezier(0.25, 0.85, 0.35, 1);
   --ease-wood: cubic-bezier(0.32, 0.72, 0, 1);
@@ -59,98 +72,141 @@
 /* ==================== 时段主题 ==================== */
 
 body[data-time="dawn"] {
-  --wall-top: #d5dfe6;
-  --wall-bottom: #c0cdd6;
-  --sky-1: #365d8c;
-  --sky-2: #6d98c2;
-  --sky-3: #c4d7e2;
-  --sky-4: #f2d5b3;
-  --cloud-color: rgba(255, 240, 224, 0.72);
-  --skyline-far: #567391;
-  --skyline-near: #334a62;
+  --wall-top: #cad8ee;
+  --wall-bottom: #b3c4e2;
+  --sky-1: #2c60b5;
+  --sky-2: #6b8fd6;
+  --sky-3: #f09c8d;
+  --sky-4: #ffd99c;
+  --cloud-color: rgba(255, 232, 212, 0.8);
+  --skyline-far: #6d6f9e;
+  --skyline-near: #424670;
+  --hill-far: #5e789e;
+  --hill-near: #395575;
+  --water-surface: #5b82b8;
+  --roof-far: #6d6991;
+  --roof-near: #454469;
+  --tree-crown: #2f6c66;
+  --tree-crown-light: #448a7e;
   --city-light-opacity: 0.25;
-  --stars-opacity: 0.2;
-  --lamp-opacity: 0.26;
+  --stars-opacity: 0.22;
+  --sun-opacity: 0.9;
+  --sun-top: 52%;
+  --sun-left: 24%;
+  --sun-color: #ffe29e;
+  --sun-glow: rgba(255, 184, 120, 0.72);
+  --lamp-opacity: 0.24;
   --glass-reflect-opacity: 0.22;
 }
 
 body[data-time="day"] {
-  --wall-top: #d4dde3;
-  --wall-bottom: #bfcbd4;
-  --sky-1: #3b7eb5;
-  --sky-2: #6faad6;
-  --sky-3: #b0d3ea;
-  --sky-4: #dcecf6;
-  --cloud-color: rgba(250, 253, 255, 0.84);
-  --skyline-far: #5c819e;
-  --skyline-near: #36546d;
+  --wall-top: #cfe6ee;
+  --wall-bottom: #b4d5e3;
+  --sky-1: #1f78d1;
+  --sky-2: #4aa8eb;
+  --sky-3: #95d5f8;
+  --sky-4: #daf2ff;
+  --cloud-color: rgba(255, 255, 255, 0.9);
+  --skyline-far: #5691c4;
+  --skyline-near: #2e6091;
+  --hill-far: #4da38b;
+  --hill-near: #2c7a62;
+  --water-surface: #3688c2;
+  --roof-far: #627fa1;
+  --roof-near: #3f5878;
+  --tree-crown: #288557;
+  --tree-crown-light: #3ca36e;
   --city-light-opacity: 0;
   --stars-opacity: 0;
+  --sun-opacity: 0.92;
+  --sun-top: 14%;
+  --sun-left: 20%;
+  --sun-color: #fff2b2;
+  --sun-glow: rgba(255, 232, 148, 0.65);
   --lamp-opacity: 0;
   --glass-reflect-opacity: 0.16;
 }
 
 body[data-time="dusk"] {
-  --wall-top: #2f3a47;
-  --wall-bottom: #222b35;
-  --sky-1: #1e3557;
-  --sky-2: #3d5d82;
-  --sky-3: #c47a5e;
-  --sky-4: #edb274;
-  --cloud-color: rgba(250, 206, 168, 0.68);
-  --skyline-far: #3b4b63;
-  --skyline-near: #222e42;
-  --city-light-opacity: 0.72;
-  --stars-opacity: 0.3;
-  --lamp-opacity: 0.58;
+  --wall-top: #263654;
+  --wall-bottom: #1b273f;
+  --sky-1: #193875;
+  --sky-2: #7e4679;
+  --sky-3: #e86c54;
+  --sky-4: #ffc261;
+  --cloud-color: rgba(255, 204, 158, 0.76);
+  --skyline-far: #4b4770;
+  --skyline-near: #2a284a;
+  --hill-far: #4f4b73;
+  --hill-near: #2c3152;
+  --water-surface: #5b527a;
+  --roof-far: #524568;
+  --roof-near: #312947;
+  --tree-crown: #254b4d;
+  --tree-crown-light: #356361;
+  --city-light-opacity: 0.76;
+  --stars-opacity: 0.34;
+  --sun-opacity: 0.94;
+  --sun-top: 56%;
+  --sun-left: 72%;
+  --sun-color: #ffd37a;
+  --sun-glow: rgba(255, 134, 82, 0.8);
+  --lamp-opacity: 0.6;
   --glass-reflect-opacity: 0.28;
-  --topbar-bg: rgba(24, 31, 40, 0.64);
-  --topbar-border: rgba(226, 236, 245, 0.14);
-  --topbar-ink: #edf2f7;
+  --topbar-bg: rgba(22, 32, 52, 0.66);
+  --topbar-border: rgba(226, 238, 252, 0.16);
+  --topbar-ink: #eef5fc;
 }
 
 body[data-time="night"] {
-  --wall-top: #1c222a;
-  --wall-bottom: #13181f;
-  --frame-wood: #28221e;
-  --frame-wood-inner: #1d1815;
-  --sill-top: #5e4431;
-  --sill-mid: #473324;
-  --sill-deep: #322318;
-  --sill-apron: #241911;
-  --sky-1: #0d1624;
-  --sky-2: #152236;
-  --sky-3: #1e2f47;
-  --sky-4: #273950;
-  --cloud-color: rgba(126, 148, 174, 0.28);
-  --skyline-far: #182334;
-  --skyline-near: #0f1622;
-  --city-light-opacity: 0.96;
-  --stars-opacity: 0.88;
-  --lamp-opacity: 0.92;
+  --wall-top: #142136;
+  --wall-bottom: #0d1626;
+  --frame-wood: #362115;
+  --frame-wood-inner: #26160d;
+  --sill-top: #7d4827;
+  --sill-mid: #5e341b;
+  --sill-deep: #422311;
+  --sill-apron: #2e170a;
+  --sky-1: #09152e;
+  --sky-2: #122852;
+  --sky-3: #1d3c70;
+  --sky-4: #2b5285;
+  --cloud-color: rgba(128, 162, 206, 0.3);
+  --skyline-far: #1a2d4d;
+  --skyline-near: #101e36;
+  --hill-far: #18314a;
+  --hill-near: #0f2438;
+  --water-surface: #173558;
+  --roof-far: #1b2c47;
+  --roof-near: #121e33;
+  --tree-crown: #143635;
+  --tree-crown-light: #1c4744;
+  --city-light-opacity: 0.98;
+  --stars-opacity: 0.92;
+  --sun-opacity: 0;
+  --lamp-opacity: 0.96;
   --glass-reflect-opacity: 0.34;
-  --topbar-bg: rgba(18, 24, 31, 0.7);
-  --topbar-border: rgba(220, 232, 244, 0.12);
-  --topbar-ink: #e8eff5;
+  --topbar-bg: rgba(14, 24, 40, 0.74);
+  --topbar-border: rgba(216, 234, 252, 0.14);
+  --topbar-ink: #eaf3fc;
 }
 
 /* ==================== 天气修饰 ==================== */
 
 body[data-weather="clear"] {
-  --cloud-opacity: 0.26;
+  --cloud-opacity: 0.28;
 }
 
 body[data-weather="cloudy"] {
   --cloud-opacity: 0.88;
+  --sun-opacity: 0.25;
 }
 
 body[data-weather="cloudy"][data-time="day"] {
-  --sky-1: #728596;
-  --sky-2: #98a9b7;
-  --sky-3: #bcc9d2;
-  --sky-4: #d4dce2;
-  --skyline-far: #71818f;
-  --skyline-near: #4f5d69;
+  --sky-1: #5a87ab;
+  --sky-2: #87adc9;
+  --sky-3: #b7d2e3;
+  --sky-4: #d8e8f0;
   --lamp-opacity: 0.14;
 }
 
@@ -162,13 +218,14 @@ body[data-weather="fog"] {
   --cloud-opacity: 0.65;
   --fog-opacity: 0.72;
   --stars-opacity: 0;
+  --sun-opacity: 0;
 }
 
 body[data-weather="fog"][data-time="day"] {
-  --sky-1: #8e9da7;
-  --sky-2: #aebbc3;
-  --sky-3: #cbd4d9;
-  --sky-4: #dde3e6;
+  --sky-1: #7da3b5;
+  --sky-2: #a3c0cd;
+  --sky-3: #c7dbe3;
+  --sky-4: #ddebf0;
   --lamp-opacity: 0.18;
 }
 
@@ -176,43 +233,39 @@ body[data-weather="rain"],
 body[data-weather="thunder"] {
   --cloud-opacity: 0.96;
   --stars-opacity: 0;
+  --sun-opacity: 0;
 }
 
 body[data-weather="rain"][data-time="day"],
 body[data-weather="rain"][data-time="dawn"] {
-  --sky-1: #485869;
-  --sky-2: #647586;
-  --sky-3: #8595a3;
-  --sky-4: #a3b0ba;
-  --skyline-far: #526170;
-  --skyline-near: #36424f;
+  --sky-1: #3b5878;
+  --sky-2: #587899;
+  --sky-3: #7f9db8;
+  --sky-4: #a5bdd1;
   --lamp-opacity: 0.42;
 }
 
 body[data-weather="thunder"][data-time="day"],
 body[data-weather="thunder"][data-time="dawn"],
 body[data-weather="thunder"][data-time="dusk"] {
-  --sky-1: #232d3b;
-  --sky-2: #384454;
-  --sky-3: #515e6f;
-  --sky-4: #657282;
-  --skyline-far: #333f4e;
-  --skyline-near: #202834;
+  --sky-1: #1f2e47;
+  --sky-2: #334663;
+  --sky-3: #4e6280;
+  --sky-4: #687c96;
   --lamp-opacity: 0.72;
 }
 
 body[data-weather="snow"] {
   --cloud-opacity: 0.8;
   --stars-opacity: 0.15;
+  --sun-opacity: 0;
 }
 
 body[data-weather="snow"][data-time="day"] {
-  --sky-1: #7f95a9;
-  --sky-2: #a8bac9;
-  --sky-3: #cdd9e2;
-  --sky-4: #e4ebf0;
-  --skyline-far: #8394a4;
-  --skyline-near: #5e6d7d;
+  --sky-1: #6b95b8;
+  --sky-2: #98bdd9;
+  --sky-3: #c7dfef;
+  --sky-4: #e6f2fa;
   --lamp-opacity: 0.2;
 }
 
@@ -404,13 +457,15 @@ kbd {
   top: 62px;
   left: 18px;
   z-index: 60;
-  width: min(340px, calc(100vw - 36px));
+  width: min(344px, calc(100vw - 36px));
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
   padding: 16px;
   border-radius: 14px;
-  background: rgba(243, 246, 248, 0.96);
+  background: rgba(246, 250, 252, 0.96);
   color: var(--ink);
-  border: 1px solid rgba(30, 44, 58, 0.12);
-  box-shadow: 0 18px 42px rgba(14, 20, 28, 0.22);
+  border: 1px solid rgba(24, 62, 82, 0.14);
+  box-shadow: 0 18px 42px rgba(14, 24, 38, 0.24);
   backdrop-filter: blur(14px);
   font-family: var(--font-ui);
 }
@@ -721,6 +776,30 @@ body.is-focus .windowsill-area {
     var(--sky-3) 74%,
     var(--sky-4) 100%
   );
+}
+
+/* 晴天柔和太阳 */
+.sun-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--sun-opacity);
+  transition: opacity 1.4s var(--ease-soft);
+}
+
+.sun-orb {
+  position: absolute;
+  top: var(--sun-top);
+  left: var(--sun-left);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, var(--sun-color) 58%, transparent 100%);
+  box-shadow:
+    0 0 42px 16px var(--sun-glow),
+    0 0 90px 36px rgba(255, 224, 150, 0.25);
+  transition: top 1.4s var(--ease-soft), left 1.4s var(--ease-soft), background 1.4s var(--ease-soft), box-shadow 1.4s var(--ease-soft);
 }
 
 .stars-layer {
@@ -1059,8 +1138,8 @@ body[data-window="open"] .pane-right {
   transition: opacity 0.5s var(--ease-soft);
 }
 
-/* 窗角极淡天气铭牌 */
-.window-plaque {
+/* 窗底居中：天气铭牌 + 快速换窗景按钮 */
+.window-bottom-dock {
   position: absolute;
   left: 50%;
   bottom: 12px;
@@ -1069,11 +1148,18 @@ body[data-window="open"] .pane-right {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.window-plaque,
+.window-scenery-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(240, 246, 252, 0.24);
-  background: rgba(18, 25, 34, 0.46);
-  color: rgba(240, 246, 252, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(16, 30, 48, 0.48);
+  color: rgba(246, 251, 255, 0.96);
   font-family: var(--font-ui);
   font-size: 0.75rem;
   white-space: nowrap;
@@ -1082,16 +1168,25 @@ body[data-window="open"] .pane-right {
   transition: background 0.25s ease, transform 0.2s ease;
 }
 
-.window-plaque:hover {
-  background: rgba(18, 25, 34, 0.68);
-  transform: translateX(-50%) translateY(-1px);
+.window-scenery-btn {
+  background: rgba(30, 138, 120, 0.62);
+}
+
+.window-plaque:hover,
+.window-scenery-btn:hover {
+  background: rgba(16, 30, 48, 0.74);
+  transform: translateY(-1px);
+}
+
+.window-scenery-btn:hover {
+  background: rgba(30, 138, 120, 0.86);
 }
 
 .plaque-sep {
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
-/* ==================== 雾灰亚麻窗帘 ==================== */
+/* ==================== 孔雀青绿亚麻窗帘 ==================== */
 
 .curtains {
   position: absolute;
@@ -1109,7 +1204,7 @@ body[data-window="open"] .pane-right {
   right: 6px;
   height: 5px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #534b46, #322c29);
+  background: linear-gradient(180deg, #6e462a, #412614);
 }
 
 .curtain {
@@ -1121,29 +1216,29 @@ body[data-window="open"] .pane-right {
   border: none;
   padding: 0;
   pointer-events: auto;
-  background-color: #5b716c;
+  background-color: #2e8b7d;
   background-image:
     repeating-linear-gradient(
       90deg,
-      rgba(16, 26, 24, 0.14) 0px,
-      rgba(16, 26, 24, 0.04) 9px,
-      rgba(235, 246, 242, 0.12) 18px,
-      rgba(16, 26, 24, 0.16) 28px
+      rgba(12, 46, 42, 0.16) 0px,
+      rgba(12, 46, 42, 0.04) 9px,
+      rgba(225, 252, 246, 0.16) 18px,
+      rgba(12, 46, 42, 0.18) 28px
     );
-  box-shadow: inset 0 14px 24px rgba(14, 22, 20, 0.22);
+  box-shadow: inset 0 14px 24px rgba(10, 34, 30, 0.22);
   transition: width 0.9s var(--ease-wood), background-color 1.2s var(--ease-soft);
 }
 
 body[data-time="dawn"] .curtain {
-  background-color: #5d6e75;
+  background-color: #367d87;
 }
 
 body[data-time="dusk"] .curtain {
-  background-color: #3d4e52;
+  background-color: #27626b;
 }
 
 body[data-time="night"] .curtain {
-  background-color: #273337;
+  background-color: #1c444d;
 }
 
 .curtain-left {
@@ -1575,6 +1670,37 @@ body[data-curtain="closed"] .curtain {
   color: var(--ink-soft);
 }
 
+.plant-progress-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.plant-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: rgba(30, 138, 120, 0.16);
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.plant-dot.is-filled {
+  background: #2fa866;
+}
+
+.plant-dot.is-flower {
+  border-radius: 50%;
+  transform: none;
+  background: rgba(240, 164, 41, 0.2);
+}
+
+.plant-dot.is-flower.is-filled {
+  background: #f0a429;
+  box-shadow: 0 0 8px rgba(240, 164, 41, 0.6);
+}
+
 .plant-tip-actions {
   margin-top: 10px;
 }
@@ -1590,7 +1716,7 @@ body[data-curtain="closed"] .curtain {
   background: transparent;
   padding: 0;
   margin-bottom: -2px;
-  color: #1f252c;
+  color: #202938;
   transition: transform 0.3s var(--ease-soft);
 }
 
@@ -1602,6 +1728,17 @@ body[data-curtain="closed"] .curtain {
   width: 84px;
   height: 78px;
   display: block;
+}
+
+.cat-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: catBlink 5.4s ease-in-out infinite;
+}
+
+@keyframes catBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
 }
 
 .cat-head {
@@ -2369,10 +2506,15 @@ body[data-window="open"] .cat-head {
     text-overflow: ellipsis;
   }
 
-  .window-plaque {
+  .window-bottom-dock {
     bottom: 8px;
+    gap: 5px;
+  }
+
+  .window-plaque,
+  .window-scenery-btn {
     font-size: 0.7rem;
-    padding: 4px 10px;
+    padding: 4px 9px;
   }
 }
 
