@@ -5,13 +5,15 @@
 
   const STORAGE_KEYS = {
     city: "windowsill.city.v1",
-    weatherCache: "windowsill.weatherCache.v1",
+    recentCities: "windowsill.recentCities.v1",
+    weatherCache: "windowsill.weatherCache.v2",
     notes: "windowsill.notes.v1",
     plant: "windowsill.plant.v1",
     prefs: "windowsill.prefs.v1",
   };
 
   const MAX_NOTES = 100;
+  const MAX_RECENT_CITIES = 5;
   const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000;
 
   const DEFAULT_CITY = {
@@ -42,7 +44,48 @@
     thunder: { label: "雷雨", icon: "⚡" },
   };
 
-  /* 84 句原创「今日留意」，按天气/时段轻分组 */
+  const POETIC_TITLES = {
+    dawn: {
+      clear: "晨光初透",
+      cloudy: "晓云微白",
+      fog: "晨雾轻笼",
+      rain: "晓雨沾窗",
+      snow: "晨雪无声",
+      thunder: "破晓雷声",
+    },
+    day: {
+      clear: "白昼晴光",
+      cloudy: "云影平缓",
+      fog: "薄雾远城",
+      rain: "白日听雨",
+      snow: "晴昼飞雪",
+      thunder: "午后雷雨",
+    },
+    dusk: {
+      clear: "落日余温",
+      cloudy: "暮色微云",
+      fog: "黄昏淡雾",
+      rain: "暮雨敲窗",
+      snow: "晚雪轻落",
+      thunder: "暮雷骤雨",
+    },
+    night: {
+      clear: "晴夜星月",
+      cloudy: "夜云遮月",
+      fog: "夜雾深沉",
+      rain: "夜雨听檐",
+      snow: "静夜初雪",
+      thunder: "夜雷急雨",
+    },
+  };
+
+  const LAMP_LABELS = {
+    auto: "吊灯：随天色自动",
+    on: "吊灯：暖亮",
+    dim: "吊灯：微亮",
+    off: "吊灯：已关闭",
+  };
+
   const MINDFUL_PROMPTS = {
     rain: [
       "听一听雨落在窗玻璃和落在远处的不同声音。",
@@ -178,8 +221,7 @@
   }
 
   function getCityLocalDateObj(utcOffsetSeconds) {
-    const nowUtcMs = Date.now();
-    return new Date(nowUtcMs + (utcOffsetSeconds || 0) * 1000);
+    return new Date(Date.now() + (utcOffsetSeconds || 0) * 1000);
   }
 
   function formatLocalDateStr(d) {
@@ -219,6 +261,22 @@
     return Number(match[1]) * 60 + Number(match[2]);
   }
 
+  function formatWeekday(isoDate, idx) {
+    if (idx === 0) return "今天";
+    if (idx === 1) return "明天";
+    const d = new Date(`${isoDate}T12:00:00Z`);
+    const names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    return names[d.getUTCDay()];
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   /* ==================== 天文月相计算 ==================== */
 
   function computeMoonPhase(date = new Date()) {
@@ -228,16 +286,7 @@
     let phase = (diffDays % synodicMonth) / synodicMonth;
     if (phase < 0) phase += 1;
 
-    const names = [
-      "新月",
-      "蛾眉月",
-      "上弦月",
-      "盈凸月",
-      "满月",
-      "亏凸月",
-      "下弦月",
-      "残月",
-    ];
+    const names = ["新月", "蛾眉月", "上弦月", "盈凸月", "满月", "亏凸月", "下弦月", "残月"];
     const index = Math.floor(((phase + 1 / 16) % 1) * 8);
     return { phase, label: names[index] };
   }
@@ -248,29 +297,28 @@
     const cx = 32;
     const cy = 32;
     const isWaxing = phase < 0.5;
-    // rx 表示明暗分界椭圆的水平半径
     const cosVal = Math.cos(phase * Math.PI * 2);
     const rx = Math.abs(cosVal) * r;
     const outerSweep = isWaxing ? 1 : 0;
     const innerSweep = (isWaxing ? cosVal > 0 : cosVal < 0) ? 0 : 1;
 
     let litPath = "";
-    if (phase < 0.02 || phase > 0.98) {
-      litPath = ""; // 新月仅保留极淡轮廓
-    } else if (Math.abs(phase - 0.5) < 0.02) {
-      litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f7eed1" />`;
-    } else {
-      const d = [
-        `M ${cx} ${cy - r}`,
-        `A ${r} ${r} 0 0 ${outerSweep} ${cx} ${cy + r}`,
-        `A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} ${cx} ${cy - r}`,
-        "Z",
-      ].join(" ");
-      litPath = `<path d="${d}" fill="#f7eed1" />`;
+    if (phase >= 0.02 && phase <= 0.98) {
+      if (Math.abs(phase - 0.5) < 0.02) {
+        litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f2edd8" />`;
+      } else {
+        const d = [
+          `M ${cx} ${cy - r}`,
+          `A ${r} ${r} 0 0 ${outerSweep} ${cx} ${cy + r}`,
+          `A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} ${cx} ${cy - r}`,
+          "Z",
+        ].join(" ");
+        litPath = `<path d="${d}" fill="#f2edd8" />`;
+      }
     }
 
     svgEl.innerHTML = `
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(220,228,244,0.1)" stroke="rgba(247,238,209,0.22)" stroke-width="0.9"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(216,228,244,0.1)" stroke="rgba(242,237,216,0.22)" stroke-width="0.9"/>
       ${litPath}
     `;
     svgEl.parentElement.title = `今晚月相：${label}`;
@@ -279,9 +327,10 @@
   /* ==================== Web Audio 合成引擎（零外部音频） ==================== */
 
   class SoundEngine {
-    constructor() {
+    constructor(initialVolume = 0.65) {
       this.ctx = null;
       this.enabled = false;
+      this.volume = initialVolume;
       this.masterGain = null;
       this.ambientFilter = null;
       this.ambientGain = null;
@@ -301,7 +350,6 @@
       this.masterGain.gain.value = 0.0001;
       this.masterGain.connect(this.ctx.destination);
 
-      // 生成循环粉红噪声缓冲用于雨声与微风
       const bufferSize = this.ctx.sampleRate * 3;
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -335,6 +383,14 @@
       this.noiseSource.start();
     }
 
+    setVolume(vol01) {
+      this.volume = Math.max(0, Math.min(1, vol01));
+      if (!this.ctx || !this.masterGain) return;
+      const now = this.ctx.currentTime;
+      const target = this.enabled ? Math.max(0.0001, this.volume * 1.15) : 0.0001;
+      this.masterGain.gain.setTargetAtTime(target, now, 0.1);
+    }
+
     setEnabled(on) {
       this.enabled = on;
       if (on) {
@@ -346,7 +402,7 @@
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(on ? 0.9 : 0.0001, now, 0.18);
+      this.masterGain.gain.setTargetAtTime(on ? Math.max(0.0001, this.volume * 1.15) : 0.0001, now, 0.18);
       this.updateAmbience(this.currentWeather, this.windowOpen);
     }
 
@@ -357,9 +413,7 @@
 
       const now = this.ctx.currentTime;
       const isRainy = weather === "rain" || weather === "thunder";
-      const targetFreq = isRainy
-        ? (windowOpen ? 2300 : 520)
-        : (windowOpen ? 680 : 280);
+      const targetFreq = isRainy ? (windowOpen ? 2300 : 520) : (windowOpen ? 680 : 280);
       const targetVol = isRainy
         ? (weather === "thunder" ? (windowOpen ? 0.32 : 0.16) : (windowOpen ? 0.24 : 0.12))
         : (windowOpen ? 0.055 : 0.022);
@@ -443,9 +497,7 @@
       const dur = 0.42;
       const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (Math.random() * 2 - 1) * 0.5;
-      }
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
       const filter = this.ctx.createBiquadFilter();
@@ -501,6 +553,23 @@
       gain.connect(this.masterGain);
       osc.start(now);
       osc.stop(now + 0.09);
+    }
+
+    playTeaCup() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1180, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.16);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.04, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.2);
     }
 
     playCatMeow() {
@@ -669,20 +738,15 @@
           }
         }
 
-        // 玻璃上的雨滴与水痕
         for (const d of this.glassDrops) {
-          ctx.strokeStyle = isDark
-            ? "rgba(220, 234, 248, 0.14)"
-            : "rgba(255, 255, 255, 0.22)";
+          ctx.strokeStyle = isDark ? "rgba(220, 234, 248, 0.14)" : "rgba(255, 255, 255, 0.22)";
           ctx.lineWidth = Math.max(1, d.r * 0.55);
           ctx.beginPath();
           ctx.moveTo(d.x, d.y - d.trail);
           ctx.lineTo(d.x, d.y);
           ctx.stroke();
 
-          ctx.fillStyle = isDark
-            ? "rgba(232, 242, 255, 0.34)"
-            : "rgba(255, 255, 255, 0.48)";
+          ctx.fillStyle = isDark ? "rgba(232, 242, 255, 0.34)" : "rgba(255, 255, 255, 0.48)";
           ctx.beginPath();
           ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
           ctx.fill();
@@ -726,7 +790,7 @@
     }
   }
 
-  /* ==================== 应用状态与 DOM 引用 ==================== */
+  /* ==================== DOM 引用与状态 ==================== */
 
   const dom = {
     body: document.body,
@@ -745,6 +809,8 @@
     curtainRight: document.getElementById("curtain-right"),
     soundToggleBtn: document.getElementById("sound-toggle-btn"),
     soundToggleLabel: document.getElementById("sound-toggle-label"),
+    focusToggleBtn: document.getElementById("focus-toggle-btn"),
+    focusExitBtn: document.getElementById("focus-exit-btn"),
     drawerTopBtn: document.getElementById("drawer-top-btn"),
     drawerSillBtn: document.getElementById("drawer-sill-btn"),
     drawerCount: document.getElementById("drawer-count"),
@@ -755,11 +821,17 @@
     citySearchInput: document.getElementById("city-search-input"),
     citySearchStatus: document.getElementById("city-search-status"),
     cityResults: document.getElementById("city-results"),
+    recentCitiesSection: document.getElementById("recent-cities-section"),
+    recentCities: document.getElementById("recent-cities"),
     presetCities: document.getElementById("preset-cities"),
 
     previewPopover: document.getElementById("preview-popover"),
     resetLiveBtn: document.getElementById("reset-live-btn"),
+    volumeSlider: document.getElementById("volume-slider"),
+    volumeValue: document.getElementById("volume-value"),
+    catSummonBtn: document.getElementById("cat-summon-btn"),
     sunMeta: document.getElementById("sun-meta"),
+    openWeatherTabBtn: document.getElementById("open-weather-tab-btn"),
 
     starsLayer: document.getElementById("stars-layer"),
     moonLayer: document.getElementById("moon-layer"),
@@ -768,7 +840,12 @@
     lightningFlash: document.getElementById("lightning-flash"),
     weatherCanvas: document.getElementById("weather-canvas"),
     planeFlightLayer: document.getElementById("plane-flight-layer"),
+    lampBtn: document.getElementById("lamp-btn"),
+    windowPlaque: document.getElementById("window-plaque"),
+    plaqueTitle: document.getElementById("plaque-title"),
+    plaqueMeta: document.getElementById("plaque-meta"),
 
+    mugBtn: document.getElementById("mug-btn"),
     mugSteam: document.getElementById("mug-steam"),
     dailyDateLabel: document.getElementById("daily-date-label"),
     dailyPromptText: document.getElementById("daily-prompt-text"),
@@ -794,6 +871,11 @@
     drawerBackdrop: document.getElementById("drawer-backdrop"),
     notesDrawer: document.getElementById("notes-drawer"),
     drawerCloseBtn: document.getElementById("drawer-close-btn"),
+    tabNotes: document.getElementById("tab-notes"),
+    tabWeather: document.getElementById("tab-weather"),
+    panelNotes: document.getElementById("panel-notes"),
+    panelWeather: document.getElementById("panel-weather"),
+    noteSearchInput: document.getElementById("note-search-input"),
     drawerSubtitle: document.getElementById("drawer-subtitle"),
     drawerList: document.getElementById("drawer-list"),
     drawerFilters: document.getElementById("drawer-filters"),
@@ -803,19 +885,35 @@
     exportTxtBtn: document.getElementById("export-txt-btn"),
     importJsonInput: document.getElementById("import-json-input"),
 
+    wxCityLine: document.getElementById("wx-city-line"),
+    wxUpdatedLine: document.getElementById("wx-updated-line"),
+    wxRefreshBtn: document.getElementById("wx-refresh-btn"),
+    wxMetricsGrid: document.getElementById("wx-metrics-grid"),
+    wxHourlyStrip: document.getElementById("wx-hourly-strip"),
+    wxDailyList: document.getElementById("wx-daily-list"),
+
     toast: document.getElementById("toast"),
   };
 
+  const savedPrefs = loadJSON(STORAGE_KEYS.prefs, {});
   const state = {
     city: loadJSON(STORAGE_KEYS.city, DEFAULT_CITY),
+    recentCities: loadJSON(STORAGE_KEYS.recentCities, []),
     liveWeather: {
       weather: "clear",
       temp: 24,
+      apparentTemp: 24,
+      humidity: 58,
+      windSpeed: 8,
+      pressure: 1014,
+      precipitation: 0,
       utcOffset: 28800,
-      sunriseMin: 395, // 06:35
-      sunsetMin: 1095, // 18:15
+      sunriseMin: 395,
+      sunsetMin: 1095,
       sunriseLabel: "06:35",
       sunsetLabel: "18:15",
+      hourly: [],
+      daily: [],
       offline: false,
     },
     preview: {
@@ -823,10 +921,15 @@
       time: null,
       weather: null,
     },
-    prefs: loadJSON(STORAGE_KEYS.prefs, {
-      windowOpen: false,
-      curtainClosed: false,
-    }),
+    catOverride: "auto", // 'auto' | 'show' | 'hide'
+    teaWarmUntil: 0,
+    focusMode: false,
+    prefs: {
+      windowOpen: Boolean(savedPrefs.windowOpen),
+      curtainClosed: Boolean(savedPrefs.curtainClosed),
+      lampMode: savedPrefs.lampMode || "auto", // 'auto' | 'on' | 'dim' | 'off'
+      volume: typeof savedPrefs.volume === "number" ? savedPrefs.volume : 65,
+    },
     plant: loadJSON(STORAGE_KEYS.plant, null) || {
       name: "小绿萝",
       firstSeen: getTodayLocalKey(),
@@ -834,15 +937,16 @@
       lastWatered: null,
     },
     notes: loadJSON(STORAGE_KEYS.notes, []),
+    drawerTab: "notes", // 'notes' | 'weather'
     drawerFilter: "all",
+    noteQuery: "",
     activeTime: "day",
     activeWeather: "clear",
   };
 
-  // 确保植物初始记录落盘
   saveJSON(STORAGE_KEYS.plant, state.plant);
 
-  const sound = new SoundEngine();
+  const sound = new SoundEngine(state.prefs.volume / 100);
   const weatherCanvas = new WeatherCanvas(dom.weatherCanvas, triggerLightning);
 
   let toastTimer = null;
@@ -858,7 +962,6 @@
   /* ==================== 星空与城市夜灯初始化 ==================== */
 
   function initSkyDetails() {
-    // 星星
     const frag = document.createDocumentFragment();
     for (let i = 0; i < 42; i++) {
       const s = document.createElement("span");
@@ -877,7 +980,6 @@
     }
     dom.starsLayer.appendChild(frag);
 
-    // 城市天际线暖光小窗
     const ns = "http://www.w3.org/2000/svg";
     const lightsFrag = document.createDocumentFragment();
     for (let i = 0; i < 58; i++) {
@@ -887,7 +989,7 @@
       const rect = document.createElementNS(ns, "rect");
       rect.setAttribute("x", x);
       rect.setAttribute("y", y);
-      rect.setAttribute("width", (h % 3 === 0) ? 5 : 3.5);
+      rect.setAttribute("width", h % 3 === 0 ? 5 : 3.5);
       rect.setAttribute("height", 4);
       rect.setAttribute("rx", 0.6);
       rect.setAttribute("fill", h % 4 === 0 ? "#ffe7b3" : "#f5c97b");
@@ -932,9 +1034,11 @@
     dom.body.dataset.weather = activeWeather;
     dom.body.dataset.window = state.prefs.windowOpen ? "open" : "closed";
     dom.body.dataset.curtain = state.prefs.curtainClosed ? "closed" : "open";
+    dom.body.dataset.lamp = state.prefs.lampMode;
 
-    // 顶栏信息
+    // 顶栏信息与页面标题
     dom.cityName.textContent = state.city.name;
+    document.title = `窗台 · ${state.city.name}`;
     const meta = WEATHER_META[activeWeather] || WEATHER_META.clear;
     dom.weatherIcon.textContent = meta.icon;
     const tempText = Number.isFinite(state.liveWeather.temp)
@@ -944,13 +1048,22 @@
     dom.localClock.textContent = formatLocalClock(localDate);
     dom.previewBadge.hidden = !state.preview.active;
 
+    // 窗角诗意铭牌
+    const poetic = POETIC_TITLES[activeTime]?.[activeWeather] || "窗外即景";
+    dom.plaqueTitle.textContent = `《${poetic}》`;
+    const feels = Number.isFinite(state.liveWeather.apparentTemp)
+      ? `体感 ${Math.round(state.liveWeather.apparentTemp)}°`
+      : `${meta.label} ${tempText}`;
+    const hum = Number.isFinite(state.liveWeather.humidity) ? ` · 湿度 ${Math.round(state.liveWeather.humidity)}%` : "";
+    dom.plaqueMeta.textContent = `${feels}${hum}`;
+
     // 日出日落小字
     const sunInfo = `今日日出 ${state.liveWeather.sunriseLabel} · 日落 ${state.liveWeather.sunsetLabel}`;
     dom.sunMeta.textContent = state.liveWeather.offline
-      ? `${sunInfo}（当前使用缓存或默认天色）`
+      ? `${sunInfo}（离线缓存）`
       : sunInfo;
 
-    // 月相可见度：晴夜明亮，多云夜半隐，雨雪雾隐藏
+    // 月相可见度
     let moonOpacity = 0;
     if (activeTime === "night") {
       if (activeWeather === "clear") moonOpacity = 0.92;
@@ -960,30 +1073,36 @@
     }
     dom.moonLayer.style.setProperty("--moon-opacity", String(moonOpacity));
 
-    // 清晨杯子热气（日出前后到上午 10:30，或预览黎明时）
+    // 热茶雾气（清晨自动冒气，或点击捧起热茶后 10 秒内冒气）
     const sr = state.liveWeather.sunriseMin ?? 390;
     const isMorning =
       activeTime === "dawn" || (!state.preview.active && localMin >= sr - 20 && localMin <= 630);
-    dom.mugSteam.classList.toggle("is-steaming", isMorning);
+    const isTeaHot = Date.now() < state.teaWarmUntil;
+    dom.mugSteam.classList.toggle("is-steaming", isMorning || isTeaHot);
 
-    // 黄昏/夜晚猫咪出现
-    const showCat = activeTime === "dusk" || activeTime === "night";
+    // 窗台小猫（黄昏/夜晚自动出现，或由用户手动唤来/隐藏）
+    const autoCat = activeTime === "dusk" || activeTime === "night";
+    const showCat = state.catOverride === "show" ? true : state.catOverride === "hide" ? false : autoCat;
     dom.catBtn.hidden = !showCat;
+    dom.catSummonBtn.textContent = showCat ? "让小猫打盹" : "唤来小猫";
+    dom.catSummonBtn.classList.toggle("is-active", showCat);
 
-    // 按钮状态同步
+    // 顶栏按钮状态
     dom.windowToggleBtn.setAttribute("aria-pressed", String(state.prefs.windowOpen));
     dom.windowToggleLabel.textContent = state.prefs.windowOpen ? "关窗" : "开窗";
     dom.curtainToggleBtn.setAttribute("aria-pressed", String(state.prefs.curtainClosed));
+    dom.focusToggleBtn.setAttribute("aria-pressed", String(state.focusMode));
 
     // Canvas 天气与音频同步
     weatherCanvas.setScene(activeWeather, activeTime);
     sound.updateAmbience(activeWeather, state.prefs.windowOpen);
 
-    // 今日留意（结合本地日期 + 天气大类）
+    // 今日留意 & 天气面板
     updateDailyPrompt(localDate, activeWeather, activeTime);
-
-    // 同步预览浮层高亮
     syncPreviewChips(activeTime, activeWeather);
+    if (dom.notesDrawer.classList.contains("is-open") && state.drawerTab === "weather") {
+      renderWeatherPanel();
+    }
   }
 
   function triggerLightning() {
@@ -1017,17 +1136,21 @@
     if (!force && cached && Date.now() - cached.savedAt < WEATHER_CACHE_TTL_MS) {
       state.liveWeather = { ...cached.data, offline: false };
       applyScene();
+      renderWeatherPanel();
       return;
     }
 
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(city.lat)}` +
       `&longitude=${encodeURIComponent(city.lon)}` +
-      `&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`;
+      `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,surface_pressure,precipitation,weather_code,is_day` +
+      `&hourly=temperature_2m,weather_code,precipitation_probability` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max` +
+      `&timezone=auto&forecast_days=5`;
 
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 7000);
+      const timeout = setTimeout(() => controller.abort(), 7500);
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeout);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1037,25 +1160,64 @@
       const sunsetIso = json.daily?.sunset?.[0];
       const sunriseMin = parseIsoMinutes(sunriseIso) ?? 390;
       const sunsetMin = parseIsoMinutes(sunsetIso) ?? 1100;
+      const utcOffset = typeof json.utc_offset_seconds === "number" ? json.utc_offset_seconds : (city.utcOffset ?? 28800);
+
+      // 解析接下来 12 小时预报
+      const nowLocal = getCityLocalDateObj(utcOffset);
+      const nowPrefix = `${formatLocalDateStr(nowLocal)}T${pad2(nowLocal.getUTCHours())}:00`;
+      const hTimes = json.hourly?.time || [];
+      let startIdx = hTimes.findIndex((t) => t >= nowPrefix);
+      if (startIdx < 0) startIdx = 0;
+      const hourly = [];
+      for (let i = startIdx; i < Math.min(startIdx + 12, hTimes.length); i++) {
+        hourly.push({
+          time: hTimes[i].slice(11, 16),
+          temp: json.hourly.temperature_2m?.[i],
+          weather: mapWmoCode(json.hourly.weather_code?.[i]),
+          rainProb: json.hourly.precipitation_probability?.[i] ?? 0,
+        });
+      }
+
+      // 解析未来 5 天预报
+      const dTimes = json.daily?.time || [];
+      const daily = [];
+      for (let i = 0; i < Math.min(5, dTimes.length); i++) {
+        daily.push({
+          date: dTimes[i],
+          label: formatWeekday(dTimes[i], i),
+          weather: mapWmoCode(json.daily.weather_code?.[i]),
+          min: json.daily.temperature_2m_min?.[i],
+          max: json.daily.temperature_2m_max?.[i],
+          rainProb: json.daily.precipitation_probability_max?.[i] ?? 0,
+        });
+      }
 
       const data = {
         weather: mapWmoCode(json.current?.weather_code),
         temp: json.current?.temperature_2m,
-        utcOffset: typeof json.utc_offset_seconds === "number" ? json.utc_offset_seconds : (city.utcOffset ?? 28800),
+        apparentTemp: json.current?.apparent_temperature,
+        humidity: json.current?.relative_humidity_2m,
+        windSpeed: json.current?.wind_speed_10m,
+        pressure: json.current?.surface_pressure,
+        precipitation: json.current?.precipitation,
+        utcOffset,
         sunriseMin,
         sunsetMin,
         sunriseLabel: `${pad2(Math.floor(sunriseMin / 60))}:${pad2(sunriseMin % 60)}`,
         sunsetLabel: `${pad2(Math.floor(sunsetMin / 60))}:${pad2(sunsetMin % 60)}`,
+        hourly,
+        daily,
         offline: false,
       };
 
       state.liveWeather = data;
-      state.city.utcOffset = data.utcOffset;
+      state.city.utcOffset = utcOffset;
       saveJSON(STORAGE_KEYS.city, state.city);
 
       cache[cacheKey] = { savedAt: Date.now(), data };
       saveJSON(STORAGE_KEYS.weatherCache, cache);
       applyScene();
+      renderWeatherPanel();
     } catch {
       if (cached?.data) {
         state.liveWeather = { ...cached.data, offline: true };
@@ -1067,12 +1229,114 @@
         };
       }
       applyScene();
+      renderWeatherPanel();
     }
   }
 
-  /* ==================== 城市搜索与定位 ==================== */
+  /* ==================== 抽屉天气预报 Tab 渲染 ==================== */
 
-  function renderPresetCities() {
+  function renderWeatherPanel() {
+    const w = state.liveWeather;
+    const meta = WEATHER_META[w.weather] || WEATHER_META.clear;
+    const tempStr = Number.isFinite(w.temp) ? `${Math.round(w.temp)}°C` : "--";
+    dom.wxCityLine.textContent = `${state.city.name} · ${meta.icon} ${meta.label} ${tempStr}`;
+    dom.wxUpdatedLine.textContent = w.offline
+      ? "当前处于离线缓存或默认状态"
+      : `数据来自 Open-Meteo · 日出 ${w.sunriseLabel} / 日落 ${w.sunsetLabel}`;
+
+    const metrics = [
+      { label: "体感温度", val: Number.isFinite(w.apparentTemp) ? `${Math.round(w.apparentTemp)}°` : "--" },
+      { label: "相对湿度", val: Number.isFinite(w.humidity) ? `${Math.round(w.humidity)}%` : "--" },
+      { label: "风速", val: Number.isFinite(w.windSpeed) ? `${Math.round(w.windSpeed)} km/h` : "--" },
+      { label: "海平面气压", val: Number.isFinite(w.pressure) ? `${Math.round(w.pressure)} hPa` : "--" },
+      { label: "当前降水", val: Number.isFinite(w.precipitation) ? `${w.precipitation.toFixed(1)} mm` : "0.0 mm" },
+      { label: "日照时段", val: `${w.sunriseLabel}–${w.sunsetLabel}` },
+    ];
+
+    dom.wxMetricsGrid.innerHTML = metrics
+      .map((m) => `<div class="wx-metric-card"><dt>${m.label}</dt><dd>${escapeHtml(m.val)}</dd></div>`)
+      .join("");
+
+    // 接下来 12 小时
+    if (!w.hourly || !w.hourly.length) {
+      dom.wxHourlyStrip.innerHTML = `<div class="drawer-subtitle">暂无小时预报数据</div>`;
+    } else {
+      dom.wxHourlyStrip.innerHTML = w.hourly
+        .map((h, idx) => {
+          const hm = WEATHER_META[h.weather] || WEATHER_META.clear;
+          const rain = h.rainProb >= 15 ? `${h.rainProb}%` : "";
+          return `
+            <div class="wx-hour-item">
+              <span class="wx-hour-time">${idx === 0 ? "现在" : escapeHtml(h.time)}</span>
+              <span class="wx-hour-icon" aria-hidden="true">${hm.icon}</span>
+              <span class="wx-hour-temp">${Number.isFinite(h.temp) ? `${Math.round(h.temp)}°` : "--"}</span>
+              <span class="wx-hour-rain">${rain}</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // 未来 5 天
+    if (!w.daily || !w.daily.length) {
+      dom.wxDailyList.innerHTML = `<li class="drawer-subtitle">暂无多日预报数据</li>`;
+    } else {
+      const allMins = w.daily.map((d) => d.min).filter(Number.isFinite);
+      const allMaxs = w.daily.map((d) => d.max).filter(Number.isFinite);
+      const globalMin = allMins.length ? Math.min(...allMins) : 0;
+      const globalMax = allMaxs.length ? Math.max(...allMaxs) : 30;
+      const span = Math.max(1, globalMax - globalMin);
+
+      dom.wxDailyList.innerHTML = w.daily
+        .map((d) => {
+          const dm = WEATHER_META[d.weather] || WEATHER_META.clear;
+          const leftPct = Number.isFinite(d.min) ? ((d.min - globalMin) / span) * 100 : 0;
+          const widthPct =
+            Number.isFinite(d.min) && Number.isFinite(d.max)
+              ? Math.max(12, ((d.max - d.min) / span) * 100)
+              : 40;
+          const rain = d.rainProb >= 15 ? `${d.rainProb}%` : "";
+          return `
+            <li class="wx-day-row">
+              <span class="wx-day-name">${escapeHtml(d.label)}</span>
+              <span aria-hidden="true">${dm.icon}</span>
+              <span class="wx-day-rain">${rain}</span>
+              <div class="wx-bar-track"><span class="wx-bar-fill" style="left:${leftPct.toFixed(1)}%;width:${Math.min(100 - leftPct, widthPct).toFixed(1)}%"></span></div>
+              <span class="wx-day-temps">${Number.isFinite(d.min) ? Math.round(d.min) : "--"}° / ${Number.isFinite(d.max) ? Math.round(d.max) : "--"}°</span>
+            </li>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  /* ==================== 城市搜索、最近看过与定位 ==================== */
+
+  function recordRecentCity(cityObj) {
+    const filtered = state.recentCities.filter((c) => c.name !== cityObj.name);
+    filtered.unshift(cityObj);
+    state.recentCities = filtered.slice(0, MAX_RECENT_CITIES);
+    saveJSON(STORAGE_KEYS.recentCities, state.recentCities);
+  }
+
+  function renderCityChips() {
+    // 最近看过
+    if (state.recentCities.length) {
+      dom.recentCitiesSection.hidden = false;
+      dom.recentCities.innerHTML = "";
+      state.recentCities.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip-btn" + (c.name === state.city.name ? " is-active" : "");
+        btn.textContent = c.name;
+        btn.addEventListener("click", () => selectCity(c));
+        dom.recentCities.appendChild(btn);
+      });
+    } else {
+      dom.recentCitiesSection.hidden = true;
+    }
+
+    // 常见城市
     dom.presetCities.innerHTML = "";
     PRESET_CITIES.forEach((c) => {
       const btn = document.createElement("button");
@@ -1094,8 +1358,9 @@
     };
     state.preview.active = false;
     saveJSON(STORAGE_KEYS.city, state.city);
+    recordRecentCity(state.city);
     closePopovers();
-    renderPresetCities();
+    renderCityChips();
     fetchCityWeather(state.city, true);
     showToast(`窗外已切到 ${state.city.name}`);
   }
@@ -1167,14 +1432,13 @@
   /* ==================== 绿萝植物渲染与浇水 ==================== */
 
   const LEAF_SPECS = [
-    // 7 片舒展的绿萝心形叶，围绕茎干错落生长
-    { stem: "M65 95 Q62 72 52 56", cx: 47, cy: 50, rot: -34, scale: 1.0, fill: "#5a8c57" },
-    { stem: "M65 95 Q72 72 80 58", cx: 85, cy: 52, rot: 36, scale: 0.96, fill: "#699c62" },
-    { stem: "M65 95 Q65 66 64 42", cx: 64, cy: 35, rot: -4, scale: 1.04, fill: "#4e7e4c" },
-    { stem: "M65 95 Q46 82 32 76", cx: 26, cy: 76, rot: -74, scale: 0.92, fill: "#63965e" },
-    { stem: "M65 95 Q84 82 98 76", cx: 104, cy: 77, rot: 72, scale: 0.92, fill: "#558652" },
-    { stem: "M65 95 Q42 94 26 105", cx: 21, cy: 112, rot: -118, scale: 0.88, fill: "#6da165" },
-    { stem: "M65 95 Q88 94 103 106", cx: 108, cy: 113, rot: 118, scale: 0.88, fill: "#4c7a4a" },
+    { stem: "M65 95 Q62 72 52 56", cx: 47, cy: 50, rot: -34, scale: 1.0, fill: "#487f68" },
+    { stem: "M65 95 Q72 72 80 58", cx: 85, cy: 52, rot: 36, scale: 0.96, fill: "#569076" },
+    { stem: "M65 95 Q65 66 64 42", cx: 64, cy: 35, rot: -4, scale: 1.04, fill: "#3e725c" },
+    { stem: "M65 95 Q46 82 32 76", cx: 26, cy: 76, rot: -74, scale: 0.92, fill: "#4f886f" },
+    { stem: "M65 95 Q84 82 98 76", cx: 104, cy: 77, rot: 72, scale: 0.92, fill: "#437962" },
+    { stem: "M65 95 Q42 94 26 105", cx: 21, cy: 112, rot: -118, scale: 0.88, fill: "#5a947a" },
+    { stem: "M65 95 Q88 94 103 106", cx: 108, cy: 113, rot: 118, scale: 0.88, fill: "#3c6e58" },
   ];
 
   function renderPlant() {
@@ -1192,37 +1456,33 @@
 
     dom.plantZone.classList.toggle("is-thirsty", isThirsty);
 
-    // 绘制枝叶
     let markup = "";
     for (let i = 0; i < leafCount; i++) {
       const l = LEAF_SPECS[i];
-      markup += `<path d="${l.stem}" fill="none" stroke="#476e43" stroke-width="2.4" stroke-linecap="round"/>`;
+      markup += `<path d="${l.stem}" fill="none" stroke="#37624f" stroke-width="2.4" stroke-linecap="round"/>`;
       markup += `
         <g transform="translate(${l.cx}, ${l.cy}) rotate(${l.rot}) scale(${l.scale})">
           <path d="M0 12 C-12 5 -13 -8 0 -14 C13 -8 12 5 0 12 Z" fill="${l.fill}"/>
-          <path d="M0 10 L0 -10" stroke="rgba(232,248,220,0.42)" stroke-width="1" stroke-linecap="round"/>
+          <path d="M0 10 L0 -10" stroke="rgba(226,246,238,0.42)" stroke-width="1" stroke-linecap="round"/>
         </g>
       `;
     }
 
-    // 第 8 次及以后开出一朵温润的小白花
     if (hasFlower) {
       markup += `
-        <path d="M65 95 Q70 55 74 26" fill="none" stroke="#537d4e" stroke-width="2" stroke-linecap="round"/>
+        <path d="M65 95 Q70 55 74 26" fill="none" stroke="#42725c" stroke-width="2" stroke-linecap="round"/>
         <g transform="translate(75, 22)">
-          <circle cx="0" cy="-6" r="4.6" fill="#fcf7ea"/>
-          <circle cx="5.7" cy="-1.8" r="4.6" fill="#fcf7ea"/>
-          <circle cx="3.5" cy="4.8" r="4.6" fill="#fcf7ea"/>
-          <circle cx="-3.5" cy="4.8" r="4.6" fill="#fcf7ea"/>
-          <circle cx="-5.7" cy="-1.8" r="4.6" fill="#fcf7ea"/>
-          <circle cx="0" cy="0" r="3.4" fill="#e6be5c"/>
+          <circle cx="0" cy="-6" r="4.6" fill="#f7fafc"/>
+          <circle cx="5.7" cy="-1.8" r="4.6" fill="#f7fafc"/>
+          <circle cx="3.5" cy="4.8" r="4.6" fill="#f7fafc"/>
+          <circle cx="-3.5" cy="4.8" r="4.6" fill="#f7fafc"/>
+          <circle cx="-5.7" cy="-1.8" r="4.6" fill="#f7fafc"/>
+          <circle cx="0" cy="0" r="3.4" fill="#e0b858"/>
         </g>
       `;
     }
 
     dom.plantFoliage.innerHTML = markup;
-
-    // 轻陪伴文案
     dom.plantNameBtn.textContent = state.plant.name || "小绿萝";
     dom.plantDaysText.textContent = `陪你的第 ${daysCompanion} 天`;
 
@@ -1249,9 +1509,7 @@
     const alreadyToday = state.plant.wateredDays.includes(today);
     const prevCount = state.plant.wateredDays.length;
 
-    if (!alreadyToday) {
-      state.plant.wateredDays.push(today);
-    }
+    if (!alreadyToday) state.plant.wateredDays.push(today);
     state.plant.lastWatered = today;
     saveJSON(STORAGE_KEYS.plant, state.plant);
 
@@ -1287,22 +1545,14 @@
     }
   }
 
-  /* ==================== 纸条、纸飞机与抽屉 ==================== */
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  /* ==================== 纸条、纸飞机与双标签抽屉 ==================== */
 
   function launchPaperPlane() {
     const plane = document.createElement("div");
     plane.className = "flying-plane";
     plane.innerHTML = `
       <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
-        <path d="M6 34 58 10 42 54 28 38 18 46 21 34 51 16 18 33 Z" fill="#faf6ee" stroke="#d9ccb8" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M6 34 58 10 42 54 28 38 18 46 21 34 51 16 18 33 Z" fill="#f5f8fa" stroke="#c5d2dc" stroke-width="1.2" stroke-linejoin="round"/>
       </svg>
     `;
     dom.planeFlightLayer.appendChild(plane);
@@ -1313,10 +1563,8 @@
     const text = dom.noteInput.value.trim();
     if (!text) return;
 
-    // 取消手机聚焦态
     exitMobileNoteFocus();
 
-    // 若窗户关着，先轻轻推开一条缝再放飞
     let delay = 0;
     if (!state.prefs.windowOpen) {
       setWindowOpen(true, true);
@@ -1330,6 +1578,7 @@
     const entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       text,
+      starred: false,
       createdAt: new Date().toISOString(),
       dateLabel: `${localDate.getUTCFullYear()}.${pad2(localDate.getUTCMonth() + 1)}.${pad2(localDate.getUTCDate())} ${formatLocalClock(localDate)}`,
       city: state.city.name,
@@ -1345,7 +1594,6 @@
     }
     saveJSON(STORAGE_KEYS.notes, state.notes);
 
-    // 折纸与起飞动画
     dom.flyBtn.disabled = true;
     setTimeout(() => {
       sound.playPaperFly();
@@ -1368,24 +1616,33 @@
     dom.flyBtn.disabled = dom.noteInput.value.trim().length === 0;
   }
 
-  function matchesFilter(note, filter) {
-    if (filter === "all") return true;
-    if (filter === "clear") return note.weather === "clear";
-    if (filter === "cloudy") return note.weather === "cloudy" || note.weather === "fog";
-    if (filter === "rain") return note.weather === "rain" || note.weather === "thunder";
-    if (filter === "snow") return note.weather === "snow";
+  function matchesFilter(note, filter, query) {
+    if (filter === "starred" && !note.starred) return false;
+    if (filter === "clear" && note.weather !== "clear") return false;
+    if (filter === "cloudy" && note.weather !== "cloudy" && note.weather !== "fog") return false;
+    if (filter === "rain" && note.weather !== "rain" && note.weather !== "thunder") return false;
+    if (filter === "snow" && note.weather !== "snow") return false;
+
+    if (query) {
+      const hay = `${note.text} ${note.city || ""} ${note.weatherLabel || ""} ${note.dateLabel || ""}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
     return true;
   }
 
   function renderDrawer() {
     const total = state.notes.length;
+    const starredCount = state.notes.filter((n) => n.starred).length;
     dom.drawerCount.textContent = String(total);
     dom.drawerCount.hidden = total === 0;
-    dom.randomNoteBtn.hidden = total < 2;
+    dom.randomNoteBtn.hidden = state.drawerTab !== "notes" || total < 2;
     dom.drawerSubtitle.textContent =
-      total === 0 ? "还没有飞出去的纸条" : `已收好 ${total} 张纸条（最多保留 ${MAX_NOTES} 张）`;
+      total === 0
+        ? "还没有飞出去的纸条"
+        : `已收好 ${total} 张纸条${starredCount ? ` · 收藏 ${starredCount} 张` : ""}（最多 ${MAX_NOTES} 张）`;
 
-    const filtered = state.notes.filter((n) => matchesFilter(n, state.drawerFilter));
+    const q = state.noteQuery.trim().toLowerCase();
+    const filtered = state.notes.filter((n) => matchesFilter(n, state.drawerFilter, q));
     dom.drawerList.innerHTML = "";
 
     if (!filtered.length) {
@@ -1394,6 +1651,10 @@
       empty.textContent =
         total === 0
           ? "抽屉还是空的。\n在窗台上写一句今天，折成纸飞机放出去吧。"
+          : q
+          ? "没有找到包含这个关键词的纸条。"
+          : state.drawerFilter === "starred"
+          ? "还没有标星收藏的纸条，点一下卡片上的 ☆ 就能收好。"
           : "这一类天气下还没有收进来的纸条。";
       dom.drawerList.appendChild(empty);
       return;
@@ -1407,17 +1668,38 @@
         <p class="saved-note-text">${escapeHtml(note.text)}</p>
         <div class="saved-note-meta">
           <span>${escapeHtml(note.dateLabel)} · ${escapeHtml(note.city || "")} · ${escapeHtml(note.weatherIcon || "")} ${escapeHtml(note.weatherLabel || "")}${tempPart}</span>
-          <button type="button" class="delete-note-btn" data-id="${escapeHtml(note.id)}" title="删除这条纸条">删除</button>
+          <div class="note-card-actions">
+            <button type="button" class="card-action-btn ${note.starred ? "is-starred" : ""}" data-action="star" data-id="${escapeHtml(note.id)}" title="${note.starred ? "取消收藏" : "收藏这条纸条"}">${note.starred ? "★" : "☆"}</button>
+            <button type="button" class="card-action-btn" data-action="copy" data-id="${escapeHtml(note.id)}" title="复制句子">复制</button>
+            <button type="button" class="card-action-btn is-danger" data-action="delete" data-id="${escapeHtml(note.id)}" title="删除">删除</button>
+          </div>
         </div>
       `;
       dom.drawerList.appendChild(card);
     });
   }
 
-  function openDrawer() {
+  function setDrawerTab(tab) {
+    state.drawerTab = tab;
+    const isNotes = tab === "notes";
+    dom.tabNotes.classList.toggle("is-active", isNotes);
+    dom.tabNotes.setAttribute("aria-selected", String(isNotes));
+    dom.tabWeather.classList.toggle("is-active", !isNotes);
+    dom.tabWeather.setAttribute("aria-selected", String(!isNotes));
+    dom.panelNotes.hidden = !isNotes;
+    dom.panelWeather.hidden = isNotes;
+    dom.randomNoteBtn.hidden = !isNotes || state.notes.length < 2;
+    if (!isNotes) {
+      renderWeatherPanel();
+    } else {
+      renderDrawer();
+    }
+  }
+
+  function openDrawer(tab = "notes") {
     closePopovers();
     dom.randomSpotlight.hidden = true;
-    renderDrawer();
+    setDrawerTab(tab);
     dom.drawerBackdrop.hidden = false;
     dom.notesDrawer.classList.add("is-open");
     dom.notesDrawer.setAttribute("aria-hidden", "false");
@@ -1445,6 +1727,21 @@
       </div>
     `;
     dom.randomSpotlight.hidden = false;
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("已复制这句话");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("已复制这句话");
+    }
   }
 
   /* ==================== 备份导出 / 导入 ==================== */
@@ -1486,7 +1783,8 @@
     const lines = ["窗台 · 抽屉纸条备份", "====================", ""];
     state.notes.forEach((n) => {
       const tempPart = n.temp !== null && n.temp !== undefined ? ` ${n.temp}°` : "";
-      lines.push(`[${n.dateLabel}] ${n.city || ""} · ${n.weatherLabel || ""}${tempPart}`);
+      const star = n.starred ? "★ " : "";
+      lines.push(`${star}[${n.dateLabel}] ${n.city || ""} · ${n.weatherLabel || ""}${tempPart}`);
       lines.push(n.text);
       lines.push("");
     });
@@ -1527,7 +1825,7 @@
     reader.readAsText(file, "utf-8");
   }
 
-  /* ==================== 交互控制：窗、窗帘、猫、浮层 ==================== */
+  /* ==================== 交互控制：窗、灯、窗帘、专注、热茶、猫 ==================== */
 
   function setWindowOpen(open, silentToast = false) {
     state.prefs.windowOpen = open;
@@ -1544,6 +1842,43 @@
     saveJSON(STORAGE_KEYS.prefs, state.prefs);
     sound.playCurtain();
     applyScene();
+  }
+
+  function cycleLamp() {
+    const order = ["auto", "on", "dim", "off"];
+    const next = order[(order.indexOf(state.prefs.lampMode) + 1) % order.length];
+    state.prefs.lampMode = next;
+    saveJSON(STORAGE_KEYS.prefs, state.prefs);
+    sound.playWindowLatch();
+    applyScene();
+    showToast(LAMP_LABELS[next]);
+  }
+
+  function setFocusMode(on) {
+    state.focusMode = on;
+    closePopovers();
+    if (on) closeDrawer();
+    dom.body.classList.toggle("is-focus", on);
+    dom.focusExitBtn.hidden = !on;
+    dom.focusToggleBtn.setAttribute("aria-pressed", String(on));
+    setTimeout(() => weatherCanvas.resize(), 120);
+    if (on) showToast("只看窗外，按 Esc 回到窗台");
+  }
+
+  function toggleSound() {
+    const next = !sound.enabled;
+    sound.setEnabled(next);
+    dom.soundToggleBtn.setAttribute("aria-pressed", String(next));
+    dom.soundToggleLabel.textContent = next ? "声音开" : "静音";
+    showToast(next ? "窗边环境音已开启" : "已静音");
+  }
+
+  function holdWarmTea() {
+    state.teaWarmUntil = Date.now() + 10000;
+    sound.playTeaCup();
+    applyScene();
+    showToast("捧起热茶，暖一暖手");
+    setTimeout(() => applyScene(), 10200);
   }
 
   function closePopovers() {
@@ -1590,7 +1925,7 @@
 
     dom.geoBtn.addEventListener("click", useGeolocation);
 
-    // 拨动天色预览浮层
+    // 拨动天色、音量与小猫浮层
     dom.weatherBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const willOpen = dom.previewPopover.hidden;
@@ -1602,7 +1937,7 @@
     });
 
     dom.previewPopover.addEventListener("click", (e) => {
-      const btn = e.target.closest(".chip-btn");
+      const btn = e.target.closest("[data-preview-group] .chip-btn");
       if (!btn) return;
       const group = btn.parentElement.dataset.previewGroup;
       state.preview.active = true;
@@ -1613,28 +1948,43 @@
 
     dom.resetLiveBtn.addEventListener("click", () => {
       state.preview = { active: false, time: null, weather: null };
+      state.catOverride = "auto";
       applyScene();
       closePopovers();
       showToast("已回到此刻真实天色");
     });
 
-    // 开关窗
+    dom.volumeSlider.value = String(state.prefs.volume);
+    dom.volumeValue.textContent = `${state.prefs.volume}%`;
+    dom.volumeSlider.addEventListener("input", () => {
+      const val = Number(dom.volumeSlider.value);
+      state.prefs.volume = val;
+      dom.volumeValue.textContent = `${val}%`;
+      saveJSON(STORAGE_KEYS.prefs, state.prefs);
+      sound.setVolume(val / 100);
+    });
+
+    dom.catSummonBtn.addEventListener("click", () => {
+      const isShowing = !dom.catBtn.hidden;
+      state.catOverride = isShowing ? "hide" : "show";
+      applyScene();
+      showToast(isShowing ? "小猫回屋里打盹了" : "小猫跳上窗台啦");
+    });
+
+    dom.openWeatherTabBtn.addEventListener("click", () => openDrawer("weather"));
+    dom.windowPlaque.addEventListener("click", () => openDrawer("weather"));
+
+    // 窗、窗帘、吊灯、声音、专注、热茶
     dom.windowToggleBtn.addEventListener("click", () => setWindowOpen(!state.prefs.windowOpen));
     dom.windowSashBtn.addEventListener("click", () => setWindowOpen(!state.prefs.windowOpen));
-
-    // 窗帘
     dom.curtainToggleBtn.addEventListener("click", toggleCurtain);
     dom.curtainLeft.addEventListener("click", toggleCurtain);
     dom.curtainRight.addEventListener("click", toggleCurtain);
-
-    // 声音开关
-    dom.soundToggleBtn.addEventListener("click", () => {
-      const next = !sound.enabled;
-      sound.setEnabled(next);
-      dom.soundToggleBtn.setAttribute("aria-pressed", String(next));
-      dom.soundToggleLabel.textContent = next ? "声音开" : "静音";
-      showToast(next ? "窗边环境音已开启" : "已静音");
-    });
+    dom.lampBtn.addEventListener("click", cycleLamp);
+    dom.soundToggleBtn.addEventListener("click", toggleSound);
+    dom.focusToggleBtn.addEventListener("click", () => setFocusMode(!state.focusMode));
+    dom.focusExitBtn.addEventListener("click", () => setFocusMode(false));
+    dom.mugBtn.addEventListener("click", holdWarmTea);
 
     // 纸条输入与放飞
     dom.noteInput.addEventListener("input", updateNoteCounter);
@@ -1679,7 +2029,7 @@
       }
     });
 
-    // 黄昏猫咪交互
+    // 猫咪交互
     dom.catBtn.addEventListener("click", () => {
       sound.playCatMeow();
       dom.catBtn.classList.remove("is-meowing");
@@ -1688,12 +2038,24 @@
       setTimeout(() => dom.catBtn.classList.remove("is-meowing"), 1100);
     });
 
-    // 抽屉
-    dom.drawerTopBtn.addEventListener("click", openDrawer);
-    dom.drawerSillBtn.addEventListener("click", openDrawer);
+    // 抽屉与双 Tab
+    dom.drawerTopBtn.addEventListener("click", () => openDrawer("notes"));
+    dom.drawerSillBtn.addEventListener("click", () => openDrawer("notes"));
     dom.drawerCloseBtn.addEventListener("click", closeDrawer);
     dom.drawerBackdrop.addEventListener("click", closeDrawer);
+    dom.tabNotes.addEventListener("click", () => setDrawerTab("notes"));
+    dom.tabWeather.addEventListener("click", () => setDrawerTab("weather"));
+    dom.wxRefreshBtn.addEventListener("click", () => {
+      fetchCityWeather(state.city, true);
+      showToast("正在刷新天气预报…");
+    });
+
     dom.randomNoteBtn.addEventListener("click", showRandomNote);
+
+    dom.noteSearchInput.addEventListener("input", () => {
+      state.noteQuery = dom.noteSearchInput.value;
+      renderDrawer();
+    });
 
     dom.drawerFilters.addEventListener("click", (e) => {
       const btn = e.target.closest(".filter-chip");
@@ -1706,13 +2068,24 @@
     });
 
     dom.drawerList.addEventListener("click", (e) => {
-      const del = e.target.closest(".delete-note-btn");
-      if (!del) return;
-      const id = del.dataset.id;
-      state.notes = state.notes.filter((n) => n.id !== id);
-      saveJSON(STORAGE_KEYS.notes, state.notes);
-      renderDrawer();
-      showToast("已移出这张纸条");
+      const btn = e.target.closest(".card-action-btn");
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      const target = state.notes.find((n) => n.id === id);
+      if (!target) return;
+
+      if (action === "star") {
+        target.starred = !target.starred;
+        saveJSON(STORAGE_KEYS.notes, state.notes);
+        renderDrawer();
+      } else if (action === "copy") {
+        copyText(target.text);
+      } else if (action === "delete") {
+        state.notes = state.notes.filter((n) => n.id !== id);
+        saveJSON(STORAGE_KEYS.notes, state.notes);
+        renderDrawer();
+        showToast("已移出这张纸条");
+      }
     });
 
     dom.exportJsonBtn.addEventListener("click", exportJsonBackup);
@@ -1722,7 +2095,7 @@
       e.target.value = "";
     });
 
-    // 点击空白收起浮层与植物提示
+    // 点击空白关闭浮层
     document.addEventListener("click", (e) => {
       if (!dom.cityPopover.hidden && !dom.cityPopover.contains(e.target) && e.target !== dom.cityBtn) {
         dom.cityPopover.hidden = true;
@@ -1737,12 +2110,58 @@
       }
     });
 
+    // 全局键盘快捷键
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (state.focusMode) {
+          setFocusMode(false);
+          return;
+        }
         closePopovers();
         closeDrawer();
-        dom.plantTooltip.hidden = true;
         exitMobileNoteFocus();
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "n") {
+        e.preventDefault();
+        if (state.focusMode) setFocusMode(false);
+        dom.noteInput.focus();
+      } else if (key === "c") {
+        e.preventDefault();
+        if (state.focusMode) setFocusMode(false);
+        dom.cityBtn.click();
+      } else if (key === "l") {
+        e.preventDefault();
+        cycleLamp();
+      } else if (key === "o") {
+        e.preventDefault();
+        setWindowOpen(!state.prefs.windowOpen);
+      } else if (key === "s") {
+        e.preventDefault();
+        toggleSound();
+      } else if (key === "f") {
+        e.preventDefault();
+        setFocusMode(!state.focusMode);
+      } else if (key === "d") {
+        e.preventDefault();
+        if (dom.notesDrawer.classList.contains("is-open") && state.drawerTab === "notes") {
+          closeDrawer();
+        } else {
+          openDrawer("notes");
+        }
+      } else if (key === "w") {
+        e.preventDefault();
+        if (dom.notesDrawer.classList.contains("is-open") && state.drawerTab === "weather") {
+          closeDrawer();
+        } else {
+          openDrawer("weather");
+        }
       }
     });
   }
@@ -1751,16 +2170,16 @@
 
   function bootstrap() {
     initSkyDetails();
-    renderPresetCities();
+    renderCityChips();
     renderPlant();
     renderDrawer();
+    renderWeatherPanel();
     updateNoteCounter();
     bindEvents();
 
     applyScene();
     fetchCityWeather(state.city);
 
-    // 每 30 秒刷新目标城市时钟与天色，每 15 分钟刷新一次天气
     setInterval(applyScene, 30 * 1000);
     setInterval(() => fetchCityWeather(state.city, true), WEATHER_CACHE_TTL_MS);
   }

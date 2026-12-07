@@ -8,19 +8,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c2620'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%237da1b8'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%232c2620' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%23a67c52'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23232a32'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%236c94b2'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%23232a32' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%237c5c44'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-time="day" data-weather="clear" data-window="closed" data-curtain="open">
+<body data-time="day" data-weather="clear" data-window="closed" data-curtain="open" data-lamp="auto">
   <!-- 顶部极简工具栏 -->
   <header class="topbar" aria-label="窗台控制栏">
     <div class="topbar-left">
       <h1 class="brand">窗台</h1>
-      <button type="button" id="city-btn" class="pill-btn" aria-haspopup="dialog" aria-expanded="false" title="切换城市">
+      <button type="button" id="city-btn" class="pill-btn" aria-haspopup="dialog" aria-expanded="false" title="切换城市 (C)">
         <span id="city-name">深圳</span>
         <svg class="icon-xs" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" id="weather-btn" class="pill-btn weather-pill" aria-haspopup="dialog" aria-expanded="false" title="点击可临时拨动天色与天气">
+      <button type="button" id="weather-btn" class="pill-btn weather-pill" aria-haspopup="dialog" aria-expanded="false" title="点击可试看天色、调节音量或唤来小猫">
         <span id="weather-icon" class="weather-glyph" aria-hidden="true">☀</span>
         <span id="weather-text">晴 · 24°</span>
         <span class="dot-sep" aria-hidden="true">·</span>
@@ -30,20 +30,24 @@
     </div>
 
     <div class="topbar-right">
-      <button type="button" id="window-toggle-btn" class="icon-btn" aria-pressed="false" title="推开或合上窗户">
+      <button type="button" id="window-toggle-btn" class="icon-btn" aria-pressed="false" title="推开或合上窗户 (O)">
         <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="10" y1="3" x2="10" y2="17" stroke="currentColor" stroke-width="1.4"/><line x1="7.5" y1="9" x2="7.5" y2="11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         <span class="btn-label" id="window-toggle-label">开窗</span>
       </button>
       <button type="button" id="curtain-toggle-btn" class="icon-btn" aria-pressed="false" title="拉上或拉开窗帘">
         <svg viewBox="0 0 20 20" aria-hidden="true"><line x1="2" y1="3.5" x2="18" y2="3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4 3.5c0 5 .8 9.5 2.5 13M16 3.5c0 5-.8 9.5-2.5 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        <span class="btn-label" id="curtain-toggle-label">窗帘</span>
+        <span class="btn-label">窗帘</span>
       </button>
-      <button type="button" id="sound-toggle-btn" class="icon-btn" aria-pressed="false" title="开启或关闭窗边环境音">
+      <button type="button" id="sound-toggle-btn" class="icon-btn" aria-pressed="false" title="开启或关闭窗边环境音 (S)">
         <svg class="sound-off-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 8v4h3.2l3.8 3.2V4.8L6.7 8H3.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m13.5 8 3.5 4m0-4-3.5 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         <svg class="sound-on-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 8v4h3.2l3.8 3.2V4.8L6.7 8H3.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M13.3 7.5a3.5 3.5 0 0 1 0 5M15.4 5.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         <span class="btn-label" id="sound-toggle-label">静音</span>
       </button>
-      <button type="button" id="drawer-top-btn" class="icon-btn" aria-controls="notes-drawer" aria-expanded="false" title="打开抽屉翻看旧纸条">
+      <button type="button" id="focus-toggle-btn" class="icon-btn" aria-pressed="false" title="只看窗外 (F)">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5V4.2h3.3M13.2 4.2h3.3v3.3M16.5 12.5v3.3h-3.3M6.8 15.8H3.5v-3.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label">专注</span>
+      </button>
+      <button type="button" id="drawer-top-btn" class="icon-btn" aria-controls="notes-drawer" aria-expanded="false" title="打开抽屉翻看旧纸条与天气 (D)">
         <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="3" y1="9.5" x2="17" y2="9.5" stroke="currentColor" stroke-width="1.3"/><line x1="8.2" y1="12.5" x2="11.8" y2="12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         <span class="btn-label">抽屉</span>
         <span id="drawer-count" class="count-badge" hidden>0</span>
@@ -58,21 +62,25 @@
       <button type="button" id="geo-btn" class="text-btn">使用当前定位</button>
     </div>
     <form id="city-search-form" class="city-search-row">
-      <input type="text" id="city-search-input" placeholder="搜索城市，如 成都、京都、伦敦…" autocomplete="off" />
+      <input type="text" id="city-search-input" placeholder="搜索城市，如 京都、大理、伦敦…" autocomplete="off" />
       <button type="submit" class="small-solid-btn">搜索</button>
     </form>
     <div id="city-search-status" class="status-line" aria-live="polite"></div>
     <ul id="city-results" class="city-list" aria-label="搜索结果"></ul>
+    <div class="preset-section" id="recent-cities-section" hidden>
+      <div class="preset-label">最近看过</div>
+      <div class="preset-chips" id="recent-cities"></div>
+    </div>
     <div class="preset-section">
       <div class="preset-label">常见城市</div>
       <div class="preset-chips" id="preset-cities"></div>
     </div>
   </div>
 
-  <!-- 拨动天色预览浮层 -->
-  <div id="preview-popover" class="popover" role="dialog" aria-label="临时拨动天色与天气" hidden>
+  <!-- 拨动天色、音量与小猫浮层 -->
+  <div id="preview-popover" class="popover" role="dialog" aria-label="试看天色、环境音与小猫" hidden>
     <div class="popover-header">
-      <span class="popover-title">试看天色与天气</span>
+      <span class="popover-title">试看天色与氛围</span>
       <button type="button" id="reset-live-btn" class="text-btn">回到此刻</button>
     </div>
     <div class="preview-group">
@@ -95,7 +103,21 @@
         <button type="button" class="chip-btn" data-val="thunder">雷雨</button>
       </div>
     </div>
-    <div class="preview-meta" id="sun-meta"></div>
+
+    <div class="popover-control-row">
+      <label class="preset-label" for="volume-slider">环境声音量 <span id="volume-value">65%</span></label>
+      <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="65" aria-label="环境声音量" />
+    </div>
+
+    <div class="popover-inline-row">
+      <span class="preset-label" style="margin:0">窗台小猫</span>
+      <button type="button" id="cat-summon-btn" class="chip-btn">唤来小猫</button>
+    </div>
+
+    <div class="preview-meta">
+      <span id="sun-meta"></span>
+      <button type="button" id="open-weather-tab-btn" class="text-btn">查看完整天气预报 →</button>
+    </div>
   </div>
 
   <!-- 主场景：墙壁 + 窗户 + 木窗台 -->
@@ -138,7 +160,6 @@
             </svg>
             <svg class="skyline-near" id="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
               <path d="M0 240V146h54v-32h44v38h36v-56h60v56h38v-26h52v34h42v-74h56v66h34v-40h58v48h40v-86h64v86h36v-36h56v42h44v-64h58v64h36v-44h54v44h42v-72h58v72h40v-32h56v32h44v-54h52v54h46V240z" fill="currentColor"/>
-              <!-- 夜晚窗格微光（由 JS 生成少量随机暖光） -->
               <g id="city-lights" class="city-lights"></g>
             </svg>
           </div>
@@ -160,21 +181,28 @@
             <div class="window-pane pane-left">
               <div class="glass-reflection"></div>
             </div>
-            <button type="button" class="window-pane pane-right" id="window-sash-btn" aria-label="推开或合上右窗扇" title="轻点推开或合上窗户">
+            <button type="button" class="window-pane pane-right" id="window-sash-btn" aria-label="推开或合上右窗扇" title="轻点推开或合上窗户 (O)">
               <div class="glass-reflection"></div>
               <span class="sash-handle" aria-hidden="true"></span>
             </button>
           </div>
 
-          <!-- 室内夜灯小吊灯轮廓 -->
-          <div class="indoor-lamp-fixture" aria-hidden="true">
-            <div class="lamp-cord"></div>
-            <div class="lamp-shade"></div>
-            <div class="lamp-bulb"></div>
-          </div>
+          <!-- 可点击的室内吊灯 -->
+          <button type="button" class="indoor-lamp-fixture" id="lamp-btn" aria-label="开关室内吊灯" title="轻点开关吊灯 (L)">
+            <span class="lamp-cord"></span>
+            <span class="lamp-shade"></span>
+            <span class="lamp-bulb"></span>
+          </button>
+
+          <!-- 窗角极淡天气铭牌（点击直达天气预报 Tab） -->
+          <button type="button" class="window-plaque" id="window-plaque" title="点击查看详细天气预报 (W)">
+            <span id="plaque-title">《白昼晴光》</span>
+            <span class="plaque-sep" aria-hidden="true">·</span>
+            <span id="plaque-meta">体感 --°</span>
+          </button>
         </div>
 
-        <!-- 左右棉麻窗帘 -->
+        <!-- 左右亚麻窗帘 -->
         <div class="curtains" aria-hidden="true">
           <div class="curtain-rod"></div>
           <button type="button" class="curtain curtain-left" id="curtain-left" aria-label="拉动左侧窗帘" tabindex="-1"></button>
@@ -187,23 +215,23 @@
     <section class="windowsill-area" aria-label="窗台物件">
       <div class="wood-ledge">
         <div class="sill-surface">
-          <!-- 左侧：清晨热气杯子 + 今日留意日历卡 -->
+          <!-- 左侧：可捧起的热茶杯子 + 今日留意日历卡 -->
           <div class="sill-left-cluster">
-            <div class="mug-wrap" id="mug-wrap" title="清晨的一杯热饮">
-              <div class="steam-group" id="mug-steam" aria-hidden="true">
+            <button type="button" class="mug-wrap" id="mug-btn" aria-label="捧起热茶，暖一暖手" title="捧起热茶，暖一暖手">
+              <span class="steam-group" id="mug-steam" aria-hidden="true">
                 <span class="steam-wisp w1"></span>
                 <span class="steam-wisp w2"></span>
                 <span class="steam-wisp w3"></span>
-              </div>
+              </span>
               <svg class="mug-svg" viewBox="0 0 64 58" aria-hidden="true">
-                <ellipse cx="28" cy="52" rx="20" ry="4" fill="rgba(20,14,9,0.22)"/>
-                <path d="M44 21h6c5 0 8 3.5 8 8.5S55 38 50 38h-6" fill="none" stroke="#d8cfc2" stroke-width="4.5" stroke-linecap="round"/>
-                <path d="M12 16h32v24c0 6.5-5.2 11.5-11.8 11.5h-8.4C17.2 51.5 12 46.5 12 40V16z" fill="#e6dfd3"/>
-                <path d="M12 16h32v4H12z" fill="#f3eee5"/>
-                <ellipse cx="28" cy="16" rx="16" ry="3.2" fill="#c7b9a5"/>
-                <ellipse cx="28" cy="16.4" rx="13.5" ry="2.2" fill="#7c563a"/>
+                <ellipse cx="28" cy="52" rx="20" ry="4" fill="rgba(16,18,22,0.28)"/>
+                <path d="M44 21h6c5 0 8 3.5 8 8.5S55 38 50 38h-6" fill="none" stroke="#cfd8de" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M12 16h32v24c0 6.5-5.2 11.5-11.8 11.5h-8.4C17.2 51.5 12 46.5 12 40V16z" fill="#e1e8ed"/>
+                <path d="M12 16h32v4H12z" fill="#eef3f6"/>
+                <ellipse cx="28" cy="16" rx="16" ry="3.2" fill="#bcc8d0"/>
+                <ellipse cx="28" cy="16.4" rx="13.5" ry="2.2" fill="#6b4b35"/>
               </svg>
-            </div>
+            </button>
 
             <!-- 今日留意小卡 -->
             <aside class="daily-card" id="daily-card" aria-label="今日留意">
@@ -230,7 +258,7 @@
                 aria-label="写下今天的句子"
               ></textarea>
               <div class="note-actions">
-                <span class="note-hint" id="note-hint">折成纸飞机，收进抽屉</span>
+                <span class="note-hint" id="note-hint">⌘↵ 折成纸飞机，收进抽屉</span>
                 <button type="button" id="fly-btn" class="fly-btn" disabled>
                   <span>飞出去</span>
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 9.8 17.2 3.2l-3.6 13.6-4.2-4.6-2.4 2.1.4-3.7 7.6-5.2-8.7 4.4-3.8 0z" fill="currentColor"/></svg>
@@ -257,28 +285,24 @@
               <button type="button" class="plant-btn" id="plant-btn" aria-label="查看或给绿萝浇水">
                 <div class="water-drops-fx" id="water-drops-fx" aria-hidden="true"></div>
                 <svg id="plant-svg" class="plant-svg" viewBox="0 0 130 148" aria-hidden="true">
-                  <!-- 由 JS 根据成长阶段动态绘制叶片与小花 -->
                   <g id="plant-foliage"></g>
-                  <!-- 陶土花盆 -->
-                  <ellipse cx="65" cy="141" rx="34" ry="5" fill="rgba(22,14,8,0.26)"/>
-                  <path d="M38 100h54l-6 38c-.6 3-3 5-6 5H50c-3 0-5.4-2-6-5l-6-38z" fill="#b76e4b"/>
-                  <path d="M38 100h54l-2 11H40l-2-11z" fill="#a25d3d" opacity="0.55"/>
-                  <rect x="33" y="92" width="64" height="10" rx="4" fill="#c77d59"/>
-                  <ellipse cx="65" cy="95" rx="25" ry="3.5" fill="#4f3728"/>
+                  <!-- 哑光青灰陶盆 -->
+                  <ellipse cx="65" cy="141" rx="34" ry="5" fill="rgba(16,14,12,0.32)"/>
+                  <path d="M38 100h54l-6 38c-.6 3-3 5-6 5H50c-3 0-5.4-2-6-5l-6-38z" fill="#6b7b84"/>
+                  <path d="M38 100h54l-2 11H40l-2-11z" fill="#586770" opacity="0.55"/>
+                  <rect x="33" y="92" width="64" height="10" rx="4" fill="#7c8d96"/>
+                  <ellipse cx="65" cy="95" rx="25" ry="3.5" fill="#3a2f28"/>
                 </svg>
               </button>
             </div>
 
-            <!-- 黄昏后的窗台猫咪 -->
+            <!-- 窗台猫咪 -->
             <button type="button" class="cat-btn" id="cat-btn" aria-label="窗台上的猫，轻点它会发出很轻的一声" hidden>
               <span class="cat-bubble" id="cat-bubble" aria-hidden="true">喵…</span>
               <svg class="cat-svg" viewBox="0 0 100 92" aria-hidden="true">
-                <ellipse cx="48" cy="87" rx="26" ry="4" fill="rgba(16,11,7,0.28)"/>
-                <!-- 尾巴 -->
+                <ellipse cx="48" cy="87" rx="26" ry="4" fill="rgba(12,14,18,0.34)"/>
                 <path class="cat-tail" d="M68 78c13-2 21-10 19-21-1.2-6-7-7-8-2" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-                <!-- 身体 -->
                 <path d="M27 84c0-18 5-35 16-42 6-4 14-4 20 1 8 7 11 23 10 41H27z" fill="currentColor"/>
-                <!-- 头部（开窗时会微微侧头看外面） -->
                 <g class="cat-head">
                   <circle cx="48" cy="31" r="15" fill="currentColor"/>
                   <path class="cat-ear-l" d="M35 24 34 10l12 8z" fill="currentColor"/>
@@ -291,28 +315,33 @@
           </div>
         </div>
 
-        <!-- 窗台木质前缘 + 内嵌抽屉拉手 -->
+        <!-- 窗台木质前缘 + 内嵌抽屉拉手 + 桌面快捷键提示 -->
         <div class="wood-apron">
-          <button type="button" id="drawer-sill-btn" class="brass-pull" aria-controls="notes-drawer" aria-expanded="false" title="拉开抽屉，翻看过去的纸条">
+          <span class="shortcut-hint" aria-hidden="true"><kbd>N</kbd> 写一句 · <kbd>L</kbd> 吊灯 · <kbd>O</kbd> 开窗 · <kbd>F</kbd> 专注 · <kbd>W</kbd> 天气</span>
+          <button type="button" id="drawer-sill-btn" class="brass-pull" aria-controls="notes-drawer" aria-expanded="false" title="拉开抽屉，翻看过去的纸条 (D)">
             <span class="brass-bar"></span>
             <span class="brass-label">抽屉</span>
           </button>
+          <span class="shortcut-spacer" aria-hidden="true"></span>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- 专注模式退出按钮 -->
+  <button type="button" id="focus-exit-btn" class="focus-exit-btn" hidden>回到窗台 <kbd>Esc</kbd></button>
+
   <!-- 手机端聚焦写字时的背景遮罩 -->
   <div id="note-focus-backdrop" class="note-focus-backdrop" hidden></div>
 
-  <!-- 抽屉遮罩与侧边/底部抽屉 -->
+  <!-- 抽屉遮罩与双标签抽屉（句子 + 天气） -->
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-  <aside id="notes-drawer" class="notes-drawer" aria-label="抽屉里的旧纸条" aria-hidden="true">
+  <aside id="notes-drawer" class="notes-drawer" aria-label="窗台抽屉" aria-hidden="true">
     <div class="drawer-handle-bar" aria-hidden="true"></div>
     <header class="drawer-header">
-      <div>
-        <h2 class="drawer-title">抽屉里的纸条</h2>
-        <p class="drawer-subtitle" id="drawer-subtitle">还没有飞出去的纸条</p>
+      <div class="drawer-tabs" role="tablist" aria-label="抽屉切换">
+        <button type="button" role="tab" id="tab-notes" class="drawer-tab is-active" aria-selected="true" aria-controls="panel-notes">纸条</button>
+        <button type="button" role="tab" id="tab-weather" class="drawer-tab" aria-selected="false" aria-controls="panel-weather">天气预报</button>
       </div>
       <div class="drawer-header-actions">
         <button type="button" id="random-note-btn" class="text-btn" hidden>随机翻一张</button>
@@ -320,31 +349,59 @@
       </div>
     </header>
 
-    <!-- 随机翻到的纸条高亮区 -->
-    <div id="random-spotlight" class="random-spotlight" hidden></div>
-
-    <!-- 天气轻筛选 -->
-    <div class="drawer-filters" id="drawer-filters" role="tablist" aria-label="按天气筛选">
-      <button type="button" class="filter-chip is-active" data-filter="all">全部</button>
-      <button type="button" class="filter-chip" data-filter="clear">晴</button>
-      <button type="button" class="filter-chip" data-filter="cloudy">多云/雾</button>
-      <button type="button" class="filter-chip" data-filter="rain">雨/雷</button>
-      <button type="button" class="filter-chip" data-filter="snow">雪</button>
-    </div>
-
-    <div class="drawer-body" id="drawer-list"></div>
-
-    <footer class="drawer-footer">
-      <div class="backup-actions">
-        <button type="button" id="export-json-btn" class="subtle-link-btn">导出备份</button>
-        <button type="button" id="export-txt-btn" class="subtle-link-btn">导出纯文本</button>
-        <label class="subtle-link-btn import-label">
-          导入恢复
-          <input type="file" id="import-json-input" accept="application/json,.json" hidden />
-        </label>
+    <!-- 纸条面板 -->
+    <section id="panel-notes" class="drawer-panel" role="tabpanel" aria-labelledby="tab-notes">
+      <div class="drawer-search-wrap">
+        <input type="search" id="note-search-input" class="drawer-search-input" placeholder="搜索句子、城市或天气…" autocomplete="off" aria-label="搜索纸条" />
+        <span class="drawer-subtitle" id="drawer-subtitle">还没有飞出去的纸条</span>
       </div>
-      <span class="storage-note">数据仅存于当前浏览器</span>
-    </footer>
+
+      <div id="random-spotlight" class="random-spotlight" hidden></div>
+
+      <div class="drawer-filters" id="drawer-filters" role="group" aria-label="筛选纸条">
+        <button type="button" class="filter-chip is-active" data-filter="all">全部</button>
+        <button type="button" class="filter-chip" data-filter="starred">★ 收藏</button>
+        <button type="button" class="filter-chip" data-filter="clear">晴</button>
+        <button type="button" class="filter-chip" data-filter="cloudy">多云/雾</button>
+        <button type="button" class="filter-chip" data-filter="rain">雨/雷</button>
+        <button type="button" class="filter-chip" data-filter="snow">雪</button>
+      </div>
+
+      <div class="drawer-body" id="drawer-list"></div>
+
+      <footer class="drawer-footer">
+        <div class="backup-actions">
+          <button type="button" id="export-json-btn" class="subtle-link-btn">导出备份</button>
+          <button type="button" id="export-txt-btn" class="subtle-link-btn">导出纯文本</button>
+          <label class="subtle-link-btn import-label">
+            导入恢复
+            <input type="file" id="import-json-input" accept="application/json,.json" hidden />
+          </label>
+        </div>
+        <span class="storage-note">仅存于当前浏览器</span>
+      </footer>
+    </section>
+
+    <!-- 天气预报面板 -->
+    <section id="panel-weather" class="drawer-panel" role="tabpanel" aria-labelledby="tab-weather" hidden>
+      <div class="drawer-body weather-panel-body">
+        <div class="wx-summary-head">
+          <div>
+            <div class="wx-city-line" id="wx-city-line">深圳 · 晴 24°</div>
+            <div class="wx-updated-line" id="wx-updated-line">数据来自 Open-Meteo</div>
+          </div>
+          <button type="button" id="wx-refresh-btn" class="text-btn">刷新</button>
+        </div>
+
+        <dl class="wx-metrics-grid" id="wx-metrics-grid"></dl>
+
+        <h3 class="wx-section-title">接下来 12 小时</h3>
+        <div class="wx-hourly-strip" id="wx-hourly-strip"></div>
+
+        <h3 class="wx-section-title">未来 5 天</h3>
+        <ol class="wx-daily-list" id="wx-daily-list"></ol>
+      </div>
+    </section>
   </aside>
 
   <!-- 轻提示 Toast -->
