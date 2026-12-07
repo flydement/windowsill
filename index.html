@@ -104,6 +104,17 @@
       </div>
     </div>
 
+    <div class="preview-group">
+      <div class="preset-label">窗景</div>
+      <div class="chip-grid" data-preview-group="scenery">
+        <button type="button" class="chip-btn is-active" data-val="auto">随城市</button>
+        <button type="button" class="chip-btn" data-val="city">城市</button>
+        <button type="button" class="chip-btn" data-val="hills">山湖</button>
+        <button type="button" class="chip-btn" data-val="sea">海港</button>
+        <button type="button" class="chip-btn" data-val="rooftops">屋檐</button>
+      </div>
+    </div>
+
     <div class="popover-control-row">
       <label class="preset-label" for="volume-slider">环境声音量 <span id="volume-value">65%</span></label>
       <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="65" aria-label="环境声音量" />
@@ -111,7 +122,7 @@
 
     <div class="popover-inline-row">
       <span class="preset-label" style="margin:0">窗台小猫</span>
-      <button type="button" id="cat-summon-btn" class="chip-btn">唤来小猫</button>
+      <button type="button" id="cat-summon-btn" class="chip-btn">让小猫歇会儿</button>
     </div>
 
     <div class="preview-meta">
@@ -153,15 +164,92 @@
             </svg>
           </div>
 
-          <!-- 简化城市天际线（原创几何色块） -->
+          <!-- 远方缓慢掠过的飞鸟（白昼晴/多云可见） -->
+          <div class="birds-layer" aria-hidden="true">
+            <svg class="bird-flock" viewBox="0 0 160 54" width="130" height="44">
+              <path d="M12 28q8-9 16 0q8-9 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M56 16q6-7 12 0q6-7 12 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M98 34q7-8 14 0q7-8 14 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <!-- 多套可切换原创窗景（城市 / 山湖 / 海港 / 屋檐） -->
           <div class="skyline-layer" aria-hidden="true">
-            <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
-              <path d="M0 260V172h42v-24h36v30h28v-46h48v40h26v-64h44v64h34v-30h52v36h38v-54h46v48h32v-76h50v76h28v-36h44v36h42v-58h56v52h34v-40h48v46h30v-68h44v68h36v-26h54v32h32v-48h46v48h38v-34h52v34h40v-52h46v52h36V260z" fill="currentColor"/>
-            </svg>
-            <svg class="skyline-near" id="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
-              <path d="M0 240V146h54v-32h44v38h36v-56h60v56h38v-26h52v34h42v-74h56v66h34v-40h58v48h40v-86h64v86h36v-36h56v42h44v-64h58v64h36v-44h54v44h42v-72h58v72h40v-32h56v32h44v-54h52v54h46V240z" fill="currentColor"/>
-              <g id="city-lights" class="city-lights"></g>
-            </svg>
+            <!-- 1. 城市天际线 -->
+            <div class="scenery-set scenery-city">
+              <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
+                <path d="M0 260V172h42v-24h36v30h28v-46h48v40h26v-64h44v64h34v-30h52v36h38v-54h46v48h32v-76h50v76h28v-36h44v36h42v-58h56v52h34v-40h48v46h30v-68h44v68h36v-26h54v32h32v-48h46v48h38v-34h52v34h40v-52h46v52h36V260z" fill="currentColor"/>
+              </svg>
+              <svg class="skyline-near" id="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
+                <path d="M0 240V146h54v-32h44v38h36v-56h60v56h38v-26h52v34h42v-74h56v66h34v-40h58v48h40v-86h64v86h36v-36h56v42h44v-64h58v64h36v-44h54v44h42v-72h58v72h40v-32h56v32h44v-54h52v54h46V240z" fill="currentColor"/>
+                <g id="city-lights" class="city-lights"></g>
+              </svg>
+            </div>
+
+            <!-- 2. 远山与湖畔 -->
+            <div class="scenery-set scenery-hills">
+              <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
+                <path d="M0 260V176Q130 92 270 144T560 122T870 148T1200 112V260Z" fill="currentColor"/>
+              </svg>
+              <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
+                <path d="M0 240V152Q170 104 340 156T720 142T1030 162T1200 138V240Z" fill="currentColor"/>
+                <!-- 静谧湖面微光 -->
+                <rect x="0" y="188" width="1200" height="52" fill="rgba(255,255,255,0.08)"/>
+                <path d="M220 205h110M480 214h150M760 204h96M940 218h120" stroke="rgba(255,255,255,0.2)" stroke-width="2" stroke-linecap="round"/>
+                <!-- 湖岸几盏远灯 -->
+                <g class="city-lights">
+                  <circle cx="290" cy="182" r="2.8" fill="#ffe6ae"/>
+                  <circle cx="312" cy="184" r="2.2" fill="#f5c97b"/>
+                  <circle cx="810" cy="178" r="2.6" fill="#ffe6ae"/>
+                  <circle cx="834" cy="180" r="2.1" fill="#f5c97b"/>
+                  <circle cx="852" cy="181" r="2.4" fill="#ffe6ae"/>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 3. 海港与灯塔 -->
+            <div class="scenery-set scenery-sea">
+              <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
+                <path d="M0 260V190Q240 164 460 186T920 176T1200 188V260Z" fill="currentColor" opacity="0.65"/>
+              </svg>
+              <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
+                <!-- 海面 -->
+                <rect x="0" y="168" width="1200" height="72" fill="currentColor" opacity="0.88"/>
+                <path d="M90 190h120M340 204h160M640 194h130M960 208h140" stroke="rgba(255,255,255,0.18)" stroke-width="2" stroke-linecap="round"/>
+                <!-- 防波堤与小灯塔 -->
+                <path d="M780 182h420v16H780z" fill="currentColor"/>
+                <path d="M846 182l6-74h18l6 74z" fill="currentColor"/>
+                <rect x="849" y="96" width="24" height="12" rx="2" fill="currentColor"/>
+                <path d="M847 96l14-12 14 12z" fill="currentColor"/>
+                <g class="city-lights">
+                  <circle cx="861" cy="102" r="5" fill="#ffe5a3"/>
+                  <polygon points="861,102 680,74 680,130" fill="rgba(255,232,166,0.22)"/>
+                  <circle cx="1010" cy="176" r="2.5" fill="#f5c97b"/>
+                  <circle cx="1046" cy="176" r="2.5" fill="#ffe6ae"/>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 4. 老街屋檐与树梢 -->
+            <div class="scenery-set scenery-rooftops">
+              <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
+                <path d="M0 260V170l85-38 85 38h40l95-44 95 44h60l90-36 90 36h70l100-46 100 46h60l115-40 115 40V260Z" fill="currentColor"/>
+              </svg>
+              <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
+                <path d="M0 240V156l110-46 110 46v-16h24v26l126-54 126 54h44l120-48 120 48v-22h22v28l114-50 114 50 170-32V240Z" fill="currentColor"/>
+                <!-- 右侧轻摇树冠剪影 -->
+                <circle cx="1090" cy="140" r="46" fill="currentColor"/>
+                <circle cx="1144" cy="126" r="38" fill="currentColor"/>
+                <circle cx="1042" cy="156" r="32" fill="currentColor"/>
+                <!-- 阁楼暖灯 -->
+                <g class="city-lights">
+                  <rect x="102" y="148" width="12" height="14" rx="1.5" fill="#ffe4a8"/>
+                  <rect x="362" y="152" width="12" height="14" rx="1.5" fill="#f5c97b"/>
+                  <rect x="652" y="150" width="14" height="14" rx="1.5" fill="#ffe4a8"/>
+                  <rect x="910" y="154" width="12" height="14" rx="1.5" fill="#f5c97b"/>
+                </g>
+              </svg>
+            </div>
           </div>
 
           <!-- 雷雨闪光层 -->
@@ -297,19 +385,38 @@
               </button>
             </div>
 
-            <!-- 窗台猫咪 -->
-            <button type="button" class="cat-btn" id="cat-btn" aria-label="窗台上的猫，轻点它会发出很轻的一声" hidden>
+            <!-- 窗台猫咪（白天蜷缩睡觉，黄昏/夜晚坐起看窗外） -->
+            <button type="button" class="cat-btn" id="cat-btn" data-pose="sleep" aria-label="窗台上的猫，轻点它会发出很轻的一声">
               <span class="cat-bubble" id="cat-bubble" aria-hidden="true">喵…</span>
+              <span class="cat-zzz" aria-hidden="true"><span>z</span><span>Z</span></span>
               <svg class="cat-svg" viewBox="0 0 100 92" aria-hidden="true">
-                <ellipse cx="48" cy="87" rx="26" ry="4" fill="rgba(12,14,18,0.34)"/>
-                <path class="cat-tail" d="M68 78c13-2 21-10 19-21-1.2-6-7-7-8-2" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-                <path d="M27 84c0-18 5-35 16-42 6-4 14-4 20 1 8 7 11 23 10 41H27z" fill="currentColor"/>
-                <g class="cat-head">
-                  <circle cx="48" cy="31" r="15" fill="currentColor"/>
-                  <path class="cat-ear-l" d="M35 24 34 10l12 8z" fill="currentColor"/>
-                  <path class="cat-ear-r" d="M61 24 62 10l-12 8z" fill="currentColor"/>
-                  <circle class="cat-eye" cx="43" cy="30" r="1.7" fill="#e9c87a"/>
-                  <circle class="cat-eye" cx="53" cy="30" r="1.7" fill="#e9c87a"/>
+                <ellipse cx="48" cy="87" rx="28" ry="4" fill="rgba(12,14,18,0.32)"/>
+                <!-- 醒着坐姿（黄昏/夜晚） -->
+                <g class="cat-pose-awake">
+                  <path class="cat-tail" d="M68 78c13-2 21-10 19-21-1.2-6-7-7-8-2" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M27 84c0-18 5-35 16-42 6-4 14-4 20 1 8 7 11 23 10 41H27z" fill="currentColor"/>
+                  <g class="cat-head">
+                    <circle cx="48" cy="31" r="15" fill="currentColor"/>
+                    <path class="cat-ear-l" d="M35 24 34 10l12 8z" fill="currentColor"/>
+                    <path class="cat-ear-r" d="M61 24 62 10l-12 8z" fill="currentColor"/>
+                    <circle class="cat-eye" cx="43" cy="30" r="1.7" fill="#e9c87a"/>
+                    <circle class="cat-eye" cx="53" cy="30" r="1.7" fill="#e9c87a"/>
+                  </g>
+                </g>
+                <!-- 蜷缩睡姿（白天/黎明） -->
+                <g class="cat-pose-sleep">
+                  <!-- 蜷缩毛团身体 -->
+                  <path class="cat-sleep-body" d="M20 84c0-16 13-26 30-26 17 0 29 10 29 26H20z" fill="currentColor"/>
+                  <!-- 乖巧环在身前的尾巴 -->
+                  <path d="M74 82c8 0 12-4 11-9-1-4-6-5-11-3" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+                  <!-- 枕在爪子上的圆头与闭着的睡眼 -->
+                  <g class="cat-sleep-head">
+                    <circle cx="34" cy="70" r="13" fill="currentColor"/>
+                    <path d="M23 63 22 52l10 6z" fill="currentColor"/>
+                    <path d="M44 63 46 52l-10 6z" fill="currentColor"/>
+                    <path d="M27.5 71.5q3 2.6 6 0" fill="none" stroke="#9aa8b4" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M36.5 71.5q3 2.6 6 0" fill="none" stroke="#9aa8b4" stroke-width="1.5" stroke-linecap="round"/>
+                  </g>
                 </g>
               </svg>
             </button>

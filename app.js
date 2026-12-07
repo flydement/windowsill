@@ -867,6 +867,7 @@
     waterDropsFx: document.getElementById("water-drops-fx"),
 
     catBtn: document.getElementById("cat-btn"),
+    catBubble: document.getElementById("cat-bubble"),
 
     drawerBackdrop: document.getElementById("drawer-backdrop"),
     notesDrawer: document.getElementById("notes-drawer"),
@@ -928,6 +929,7 @@
       windowOpen: Boolean(savedPrefs.windowOpen),
       curtainClosed: Boolean(savedPrefs.curtainClosed),
       lampMode: savedPrefs.lampMode || "auto", // 'auto' | 'on' | 'dim' | 'off'
+      scenery: savedPrefs.scenery || "auto", // 'auto' | 'city' | 'hills' | 'sea' | 'rooftops'
       volume: typeof savedPrefs.volume === "number" ? savedPrefs.volume : 65,
     },
     plant: loadJSON(STORAGE_KEYS.plant, null) || {
@@ -1012,6 +1014,23 @@
     return "night";
   }
 
+  function resolveScenery() {
+    if (state.prefs.scenery && state.prefs.scenery !== "auto") {
+      return state.prefs.scenery;
+    }
+    const name = state.city.name || "";
+    const seaCities = ["深圳", "台北", "三亚", "香港", "厦门", "青岛", "大连", "雷克雅未克", "悉尼", "旧金山", "温哥华"];
+    const hillCities = ["成都", "杭州", "大理", "拉萨", "昆明", "桂林", "京都", "苏黎世", "日内瓦"];
+    const roofCities = ["北京", "西安", "苏州", "南京", "巴黎", "罗马", "布拉格"];
+    const metroCities = ["上海", "东京", "伦敦", "纽约", "首尔", "新加坡", "广州"];
+    if (seaCities.includes(name)) return "sea";
+    if (hillCities.includes(name)) return "hills";
+    if (roofCities.includes(name)) return "rooftops";
+    if (metroCities.includes(name)) return "city";
+    const list = ["city", "hills", "sea", "rooftops"];
+    return list[hashString(name) % list.length];
+  }
+
   function applyScene() {
     const offset = state.liveWeather.utcOffset ?? state.city.utcOffset ?? 28800;
     const localDate = getCityLocalDateObj(offset);
@@ -1026,12 +1045,14 @@
     const activeTime = state.preview.active && state.preview.time ? state.preview.time : liveTime;
     const activeWeather =
       state.preview.active && state.preview.weather ? state.preview.weather : state.liveWeather.weather;
+    const activeScenery = resolveScenery();
 
     state.activeTime = activeTime;
     state.activeWeather = activeWeather;
 
     dom.body.dataset.time = activeTime;
     dom.body.dataset.weather = activeWeather;
+    dom.body.dataset.scenery = activeScenery;
     dom.body.dataset.window = state.prefs.windowOpen ? "open" : "closed";
     dom.body.dataset.curtain = state.prefs.curtainClosed ? "closed" : "open";
     dom.body.dataset.lamp = state.prefs.lampMode;
@@ -1080,11 +1101,13 @@
     const isTeaHot = Date.now() < state.teaWarmUntil;
     dom.mugSteam.classList.toggle("is-steaming", isMorning || isTeaHot);
 
-    // 窗台小猫（黄昏/夜晚自动出现，或由用户手动唤来/隐藏）
-    const autoCat = activeTime === "dusk" || activeTime === "night";
-    const showCat = state.catOverride === "show" ? true : state.catOverride === "hide" ? false : autoCat;
+    // 窗台小猫：默认常驻窗台，白天/黎明蜷缩睡觉，黄昏/夜晚坐起看窗外
+    const showCat = state.catOverride !== "hide";
+    const isNightAwake = activeTime === "dusk" || activeTime === "night";
     dom.catBtn.hidden = !showCat;
-    dom.catSummonBtn.textContent = showCat ? "让小猫打盹" : "唤来小猫";
+    dom.catBtn.dataset.pose = isNightAwake ? "awake" : "sleep";
+    dom.catBtn.title = isNightAwake ? "摸一摸窗台上的猫" : "小猫正在窗台午睡，轻点摸一摸";
+    dom.catSummonBtn.textContent = showCat ? "让小猫歇会儿" : "唤来小猫";
     dom.catSummonBtn.classList.toggle("is-active", showCat);
 
     // 顶栏按钮状态
@@ -1879,12 +1902,22 @@
   /* ==================== 交互控制：窗、灯、窗帘、专注、热茶、猫 ==================== */
 
   function setWindowOpen(open, silentToast = false) {
+    let openedCurtain = false;
+    if (open && state.prefs.curtainClosed) {
+      state.prefs.curtainClosed = false;
+      openedCurtain = true;
+      sound.playCurtain();
+    }
     state.prefs.windowOpen = open;
     saveJSON(STORAGE_KEYS.prefs, state.prefs);
     sound.playWindowLatch();
     applyScene();
     if (!silentToast) {
-      showToast(open ? "推开了一道窗缝" : "合上了窗户");
+      showToast(
+        open
+          ? (openedCurtain ? "拉开窗帘，推开了一道窗缝" : "推开了一道窗缝")
+          : "合上了窗户"
+      );
     }
   }
 
@@ -1947,6 +1980,9 @@
     dom.previewPopover.querySelectorAll("[data-preview-group='weather'] .chip-btn").forEach((b) => {
       b.classList.toggle("is-active", b.dataset.val === activeWeather);
     });
+    dom.previewPopover.querySelectorAll("[data-preview-group='scenery'] .chip-btn").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.val === (state.prefs.scenery || "auto"));
+    });
   }
 
   function exitMobileNoteFocus() {
@@ -1976,7 +2012,7 @@
 
     dom.geoBtn.addEventListener("click", useGeolocation);
 
-    // 拨动天色、音量与小猫浮层
+    // 拨动天色、窗景、音量与小猫浮层
     dom.weatherBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const willOpen = dom.previewPopover.hidden;
@@ -1991,6 +2027,12 @@
       const btn = e.target.closest("[data-preview-group] .chip-btn");
       if (!btn) return;
       const group = btn.parentElement.dataset.previewGroup;
+      if (group === "scenery") {
+        state.prefs.scenery = btn.dataset.val;
+        saveJSON(STORAGE_KEYS.prefs, state.prefs);
+        applyScene();
+        return;
+      }
       state.preview.active = true;
       if (group === "time") state.preview.time = btn.dataset.val;
       if (group === "weather") state.preview.weather = btn.dataset.val;
@@ -2019,7 +2061,7 @@
       const isShowing = !dom.catBtn.hidden;
       state.catOverride = isShowing ? "hide" : "show";
       applyScene();
-      showToast(isShowing ? "小猫回屋里打盹了" : "小猫跳上窗台啦");
+      showToast(isShowing ? "小猫回屋里歇会儿了" : "小猫跳上窗台啦");
     });
 
     dom.openWeatherTabBtn.addEventListener("click", () => openDrawer("weather"));
@@ -2080,8 +2122,10 @@
       }
     });
 
-    // 猫咪交互
+    // 猫咪交互（白天睡着时轻呼噜，黄昏/夜晚轻喵）
     dom.catBtn.addEventListener("click", () => {
+      const isSleeping = dom.catBtn.dataset.pose === "sleep";
+      dom.catBubble.textContent = isSleeping ? "呼噜…" : "喵…";
       sound.playCatMeow();
       dom.catBtn.classList.remove("is-meowing");
       void dom.catBtn.offsetWidth;

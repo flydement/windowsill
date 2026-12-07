@@ -59,31 +59,31 @@
 /* ==================== 时段主题 ==================== */
 
 body[data-time="dawn"] {
-  --wall-top: #cfd5de;
-  --wall-bottom: #b9c1cd;
-  --sky-1: #3e557c;
-  --sky-2: #7e85a3;
-  --sky-3: #ce9f93;
-  --sky-4: #e8c6a6;
-  --cloud-color: rgba(247, 224, 212, 0.68);
-  --skyline-far: #5e637c;
-  --skyline-near: #3f4257;
+  --wall-top: #d5dfe6;
+  --wall-bottom: #c0cdd6;
+  --sky-1: #365d8c;
+  --sky-2: #6d98c2;
+  --sky-3: #c4d7e2;
+  --sky-4: #f2d5b3;
+  --cloud-color: rgba(255, 240, 224, 0.72);
+  --skyline-far: #567391;
+  --skyline-near: #334a62;
   --city-light-opacity: 0.25;
-  --stars-opacity: 0.24;
-  --lamp-opacity: 0.28;
+  --stars-opacity: 0.2;
+  --lamp-opacity: 0.26;
   --glass-reflect-opacity: 0.22;
 }
 
 body[data-time="day"] {
-  --wall-top: #dce3e8;
-  --wall-bottom: #c6d0d8;
-  --sky-1: #5a8cb8;
-  --sky-2: #8db5d3;
-  --sky-3: #c7dce8;
-  --sky-4: #e2ebf0;
-  --cloud-color: rgba(246, 250, 253, 0.8);
-  --skyline-far: #718aa0;
-  --skyline-near: #4a6073;
+  --wall-top: #d4dde3;
+  --wall-bottom: #bfcbd4;
+  --sky-1: #3b7eb5;
+  --sky-2: #6faad6;
+  --sky-3: #b0d3ea;
+  --sky-4: #dcecf6;
+  --cloud-color: rgba(250, 253, 255, 0.84);
+  --skyline-far: #5c819e;
+  --skyline-near: #36546d;
   --city-light-opacity: 0;
   --stars-opacity: 0;
   --lamp-opacity: 0;
@@ -91,20 +91,20 @@ body[data-time="day"] {
 }
 
 body[data-time="dusk"] {
-  --wall-top: #9aa5b2;
-  --wall-bottom: #808b99;
-  --sky-1: #2b3b59;
-  --sky-2: #635b73;
-  --sky-3: #be7967;
-  --sky-4: #dfaa7e;
-  --cloud-color: rgba(242, 192, 160, 0.64);
-  --skyline-far: #46485e;
-  --skyline-near: #2b2d3e;
-  --city-light-opacity: 0.68;
-  --stars-opacity: 0.28;
-  --lamp-opacity: 0.56;
+  --wall-top: #2f3a47;
+  --wall-bottom: #222b35;
+  --sky-1: #1e3557;
+  --sky-2: #3d5d82;
+  --sky-3: #c47a5e;
+  --sky-4: #edb274;
+  --cloud-color: rgba(250, 206, 168, 0.68);
+  --skyline-far: #3b4b63;
+  --skyline-near: #222e42;
+  --city-light-opacity: 0.72;
+  --stars-opacity: 0.3;
+  --lamp-opacity: 0.58;
   --glass-reflect-opacity: 0.28;
-  --topbar-bg: rgba(28, 35, 44, 0.58);
+  --topbar-bg: rgba(24, 31, 40, 0.64);
   --topbar-border: rgba(226, 236, 245, 0.14);
   --topbar-ink: #edf2f7;
 }
@@ -790,6 +790,53 @@ body.is-focus .windowsill-area {
   pointer-events: none;
 }
 
+/* 远方飞鸟（白昼晴/多云缓慢掠过） */
+.birds-layer {
+  position: absolute;
+  inset: 14% 0 46% 0;
+  z-index: 3;
+  pointer-events: none;
+  color: rgba(34, 48, 62, 0.36);
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-soft);
+}
+
+body[data-time="day"][data-weather="clear"] .birds-layer,
+body[data-time="day"][data-weather="cloudy"] .birds-layer,
+body[data-time="dawn"][data-weather="clear"] .birds-layer,
+body[data-time="dusk"][data-weather="clear"] .birds-layer {
+  opacity: 0.72;
+}
+
+.bird-flock {
+  position: absolute;
+  top: 22%;
+  left: -18%;
+  animation: birdsCross 42s linear infinite;
+}
+
+@keyframes birdsCross {
+  0% { transform: translate(0, 12px) scale(0.9); opacity: 0; }
+  10% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: translate(128vw, -26px) scale(0.72); opacity: 0; }
+}
+
+.scenery-set {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.1s var(--ease-soft);
+}
+
+body[data-scenery="city"] .scenery-city,
+body[data-scenery="hills"] .scenery-hills,
+body[data-scenery="sea"] .scenery-sea,
+body[data-scenery="rooftops"] .scenery-rooftops,
+body:not([data-scenery]) .scenery-city {
+  opacity: 1;
+}
+
 .skyline-far,
 .skyline-near {
   position: absolute;
@@ -1074,25 +1121,29 @@ body[data-window="open"] .pane-right {
   border: none;
   padding: 0;
   pointer-events: auto;
-  background-color: #c7d0d8;
+  background-color: #5b716c;
   background-image:
     repeating-linear-gradient(
       90deg,
-      rgba(38, 48, 58, 0.08) 0px,
-      rgba(38, 48, 58, 0.08) 12px,
-      rgba(246, 250, 253, 0.16) 22px,
-      rgba(38, 48, 58, 0.12) 34px
+      rgba(16, 26, 24, 0.14) 0px,
+      rgba(16, 26, 24, 0.04) 9px,
+      rgba(235, 246, 242, 0.12) 18px,
+      rgba(16, 26, 24, 0.16) 28px
     );
-  box-shadow: inset 0 14px 22px rgba(18, 24, 30, 0.14);
+  box-shadow: inset 0 14px 24px rgba(14, 22, 20, 0.22);
   transition: width 0.9s var(--ease-wood), background-color 1.2s var(--ease-soft);
 }
 
-body[data-time="night"] .curtain {
-  background-color: #4b5561;
+body[data-time="dawn"] .curtain {
+  background-color: #5d6e75;
 }
 
 body[data-time="dusk"] .curtain {
-  background-color: #9ba5b0;
+  background-color: #3d4e52;
+}
+
+body[data-time="night"] .curtain {
+  background-color: #273337;
 }
 
 .curtain-left {
@@ -1587,9 +1638,57 @@ body[data-window="open"] .cat-head {
   50% { transform: rotate(-14deg); }
 }
 
+.cat-btn[data-pose="sleep"] .cat-pose-awake {
+  display: none;
+}
+
+.cat-btn[data-pose="awake"] .cat-pose-sleep,
+.cat-btn[data-pose="awake"] .cat-zzz {
+  display: none;
+}
+
+.cat-sleep-body {
+  transform-origin: 50px 84px;
+  animation: catBreathe 4.2s ease-in-out infinite;
+}
+
+@keyframes catBreathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.045); }
+}
+
+.cat-zzz {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+  display: inline-flex;
+  gap: 2px;
+  pointer-events: none;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-style: italic;
+  color: rgba(240, 246, 252, 0.85);
+  text-shadow: 0 1px 4px rgba(14, 18, 24, 0.35);
+}
+
+.cat-zzz span {
+  animation: zzzFloat 3.4s ease-in-out infinite;
+}
+
+.cat-zzz span:last-child {
+  font-size: 0.78rem;
+  animation-delay: 0.75s;
+}
+
+@keyframes zzzFloat {
+  0% { transform: translate(0, 6px); opacity: 0; }
+  35% { opacity: 0.85; }
+  100% { transform: translate(6px, -12px); opacity: 0; }
+}
+
 .cat-bubble {
   position: absolute;
-  top: -22px;
+  top: -16px;
   left: 50%;
   transform: translateX(-50%) translateY(6px);
   padding: 2px 8px;
@@ -1597,9 +1696,14 @@ body[data-window="open"] .cat-head {
   background: rgba(244, 247, 249, 0.94);
   color: var(--ink);
   font-size: 0.74rem;
+  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.cat-btn[data-pose="sleep"] .cat-bubble {
+  top: 10px;
 }
 
 .cat-btn.is-meowing .cat-bubble {
