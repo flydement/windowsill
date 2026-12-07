@@ -218,16 +218,16 @@ body[data-weather="snow"][data-time="day"] {
 
 /* ==================== 吊灯手动覆盖 ==================== */
 
-body[data-lamp="on"] {
-  --lamp-opacity: 0.96;
+html body[data-lamp="on"] {
+  --lamp-opacity: 1 !important;
 }
 
-body[data-lamp="dim"] {
-  --lamp-opacity: 0.46;
+html body[data-lamp="dim"] {
+  --lamp-opacity: 0.48 !important;
 }
 
-body[data-lamp="off"] {
-  --lamp-opacity: 0;
+html body[data-lamp="off"] {
+  --lamp-opacity: 0 !important;
 }
 
 /* ==================== 基础重置 ==================== */
@@ -955,15 +955,15 @@ body[data-window="open"] .pane-right {
   position: absolute;
   top: 0;
   right: 22%;
-  z-index: 11;
+  z-index: 13;
   border: none;
   background: transparent;
   padding: 0 10px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  opacity: calc(0.42 + var(--lamp-opacity) * 0.58);
-  transition: opacity 0.8s var(--ease-soft), transform 0.25s ease;
+  opacity: calc(0.48 + var(--lamp-opacity) * 0.52);
+  transition: opacity 0.6s var(--ease-soft), transform 0.25s ease;
 }
 
 .indoor-lamp-fixture:hover {
@@ -994,8 +994,22 @@ body[data-window="open"] .pane-right {
   border-radius: 0 0 10px 10px;
   background: #ffe0a3;
   opacity: var(--lamp-opacity);
-  box-shadow: 0 4px 30px 14px rgba(255, 206, 126, 0.72);
-  transition: opacity 0.6s var(--ease-soft);
+  box-shadow: 0 4px 32px 14px rgba(255, 206, 126, 0.78);
+  transition: opacity 0.5s var(--ease-soft);
+}
+
+.lamp-cone {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  width: 180px;
+  height: 150px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 214, 140, 0.44), rgba(255, 206, 126, 0.14) 52%, transparent 78%);
+  clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+  opacity: var(--lamp-opacity);
+  transition: opacity 0.5s var(--ease-soft);
 }
 
 /* 窗角极淡天气铭牌 */
@@ -1610,26 +1624,35 @@ body[data-window="open"] .cat-head {
 
 .notes-drawer {
   position: fixed;
-  top: 0;
-  right: 0;
+  left: 50%;
   bottom: 0;
   z-index: 80;
-  width: min(430px, 100vw);
+  width: min(780px, calc(100vw - 24px));
+  height: min(76vh, 600px);
+  border-radius: 18px 18px 0 0;
   background: #edf2f6;
   color: var(--ink);
-  box-shadow: -14px 0 40px rgba(12, 18, 24, 0.28);
+  border: 1px solid rgba(30, 44, 58, 0.12);
+  border-bottom: none;
+  box-shadow: 0 -16px 46px rgba(12, 18, 24, 0.3);
   display: flex;
   flex-direction: column;
-  transform: translateX(104%);
+  transform: translate(-50%, 104%);
   transition: transform 0.38s var(--ease-wood);
 }
 
 .notes-drawer.is-open {
-  transform: translateX(0);
+  transform: translate(-50%, 0);
 }
 
 .drawer-handle-bar {
-  display: none;
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: rgba(30, 44, 58, 0.22);
+  flex-shrink: 0;
 }
 
 .drawer-header {
@@ -1901,8 +1924,9 @@ body[data-window="open"] .cat-head {
 
 .wx-metrics-grid {
   margin: 0;
+  flex-shrink: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 8px;
 }
 
@@ -1920,57 +1944,88 @@ body[data-window="open"] .cat-head {
 
 .wx-metric-card dd {
   margin: 4px 0 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .wx-section-title {
   margin: 4px 0 -4px;
+  flex-shrink: 0;
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--ink-soft);
   letter-spacing: 0.06em;
 }
 
+/* 12 小时温度趋势图容器 */
 .wx-hourly-strip {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.wx-hour-item {
-  flex: 0 0 58px;
-  padding: 9px 6px;
-  border-radius: 8px;
+  flex-shrink: 0;
+  min-height: 184px;
+  padding: 12px 10px 8px;
+  border-radius: 10px;
   background: #ffffff;
   border: 1px solid rgba(36, 52, 68, 0.1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.74rem;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-.wx-hour-time {
-  color: var(--ink-faint);
+.wx-trend-svg {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  height: 162px;
 }
 
-.wx-hour-icon {
-  font-size: 1rem;
-  line-height: 1.2;
+.wx-trend-grid {
+  stroke: rgba(36, 52, 68, 0.08);
+  stroke-dasharray: 3 4;
 }
 
-.wx-hour-temp {
+.wx-trend-line {
+  fill: none;
+  stroke: #2d6a62;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wx-trend-dot {
+  fill: #ffffff;
+  stroke: #2d6a62;
+  stroke-width: 2.2;
+}
+
+.wx-trend-dot.is-now {
+  fill: #2d6a62;
+}
+
+.wx-trend-temp {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
   font-weight: 500;
-  color: var(--ink);
+  fill: var(--ink);
+  text-anchor: middle;
 }
 
-.wx-hour-rain {
-  font-size: 0.68rem;
-  color: #3a75a8;
-  min-height: 14px;
+.wx-trend-icon {
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+.wx-trend-rain {
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  fill: #3a75a8;
+  text-anchor: middle;
+}
+
+.wx-trend-time {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  fill: var(--ink-faint);
+  text-anchor: middle;
 }
 
 .wx-daily-list {
@@ -2141,13 +2196,10 @@ body[data-window="open"] .cat-head {
   }
 
   .notes-drawer {
-    top: auto;
     left: 0;
     right: 0;
-    bottom: 0;
     width: 100%;
     height: min(78vh, 600px);
-    border-radius: 18px 18px 0 0;
     transform: translateY(104%);
   }
 
@@ -2155,13 +2207,8 @@ body[data-window="open"] .cat-head {
     transform: translateY(0);
   }
 
-  .drawer-handle-bar {
-    display: block;
-    width: 40px;
-    height: 4px;
-    margin: 10px auto 0;
-    border-radius: 999px;
-    background: rgba(30, 44, 58, 0.22);
+  .wx-metrics-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .window-bay {

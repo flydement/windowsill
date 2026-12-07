@@ -1257,24 +1257,75 @@
       .map((m) => `<div class="wx-metric-card"><dt>${m.label}</dt><dd>${escapeHtml(m.val)}</dd></div>`)
       .join("");
 
-    // 接下来 12 小时
+    // 接下来 12 小时温度趋势图
     if (!w.hourly || !w.hourly.length) {
       dom.wxHourlyStrip.innerHTML = `<div class="drawer-subtitle">暂无小时预报数据</div>`;
     } else {
-      dom.wxHourlyStrip.innerHTML = w.hourly
-        .map((h, idx) => {
+      const items = w.hourly;
+      const svgW = 680;
+      const svgH = 162;
+      const padX = 30;
+      const topY = 30;
+      const bottomY = 92;
+      const temps = items.map((h) => (Number.isFinite(h.temp) ? h.temp : 20));
+      const minT = Math.min(...temps);
+      const maxT = Math.max(...temps);
+      const spanT = Math.max(2, maxT - minT);
+
+      const points = items.map((h, i) => {
+        const x =
+          items.length === 1
+            ? svgW / 2
+            : padX + (i / (items.length - 1)) * (svgW - padX * 2);
+        const norm = (temps[i] - minT) / spanT;
+        const y = bottomY - norm * (bottomY - topY);
+        return { x, y, h, idx: i };
+      });
+
+      // 平滑三次贝塞尔曲线路径
+      let lineD = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i];
+        const p1 = points[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        lineD += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      const areaD = `${lineD} L ${points[points.length - 1].x.toFixed(1)} ${(bottomY + 14).toFixed(1)} L ${points[0].x.toFixed(1)} ${(bottomY + 14).toFixed(1)} Z`;
+
+      const nodesMarkup = points
+        .map(({ x, y, h, idx }) => {
           const hm = WEATHER_META[h.weather] || WEATHER_META.clear;
-          const rain = h.rainProb >= 15 ? `${h.rainProb}%` : "";
+          const tempLabel = Number.isFinite(h.temp) ? `${Math.round(h.temp)}°` : "--";
+          const rainLabel = h.rainProb >= 15 ? `${h.rainProb}%` : "";
+          const timeLabel = idx === 0 ? "现在" : h.time;
           return `
-            <div class="wx-hour-item">
-              <span class="wx-hour-time">${idx === 0 ? "现在" : escapeHtml(h.time)}</span>
-              <span class="wx-hour-icon" aria-hidden="true">${hm.icon}</span>
-              <span class="wx-hour-temp">${Number.isFinite(h.temp) ? `${Math.round(h.temp)}°` : "--"}</span>
-              <span class="wx-hour-rain">${rain}</span>
-            </div>
+            <g>
+              <text x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" class="wx-trend-temp">${tempLabel}</text>
+              <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${idx === 0 ? 4.4 : 3.6}" class="wx-trend-dot${idx === 0 ? " is-now" : ""}" />
+              <text x="${x.toFixed(1)}" y="122" class="wx-trend-icon">${hm.icon}</text>
+              ${rainLabel ? `<text x="${x.toFixed(1)}" y="136" class="wx-trend-rain">${rainLabel}</text>` : ""}
+              <text x="${x.toFixed(1)}" y="152" class="wx-trend-time">${escapeHtml(timeLabel)}</text>
+            </g>
           `;
         })
         .join("");
+
+      dom.wxHourlyStrip.innerHTML = `
+        <svg class="wx-trend-svg" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="接下来12小时温度变化趋势图">
+          <defs>
+            <linearGradient id="wxTrendFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2d6a62" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#2d6a62" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          <line x1="${padX}" y1="${topY}" x2="${svgW - padX}" y2="${topY}" class="wx-trend-grid" />
+          <line x1="${padX}" y1="${((topY + bottomY) / 2).toFixed(1)}" x2="${svgW - padX}" y2="${((topY + bottomY) / 2).toFixed(1)}" class="wx-trend-grid" />
+          <line x1="${padX}" y1="${bottomY}" x2="${svgW - padX}" y2="${bottomY}" class="wx-trend-grid" />
+          <path d="${areaD}" fill="url(#wxTrendFill)" />
+          <path d="${lineD}" class="wx-trend-line" />
+          ${nodesMarkup}
+        </svg>
+      `;
     }
 
     // 未来 5 天
