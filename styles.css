@@ -3,6 +3,13 @@
    克制、清透、无米白色，冷暖光影自然对比
    ========================================================= */
 
+@property --sky-1 { syntax: "<color>"; inherits: true; initial-value: #1f78d1; }
+@property --sky-2 { syntax: "<color>"; inherits: true; initial-value: #4aa8eb; }
+@property --sky-3 { syntax: "<color>"; inherits: true; initial-value: #95d5f8; }
+@property --sky-4 { syntax: "<color>"; inherits: true; initial-value: #daf2ff; }
+@property --wall-top { syntax: "<color>"; inherits: true; initial-value: #cfe6ee; }
+@property --wall-bottom { syntax: "<color>"; inherits: true; initial-value: #b4d5e3; }
+
 :root {
   --font-serif: "Noto Serif SC", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
   --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -294,11 +301,12 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   font-family: var(--font-serif);
   color: var(--ink);
   background: linear-gradient(180deg, var(--wall-top), var(--wall-bottom));
-  transition: background 1.4s var(--ease-soft), color 0.8s var(--ease-soft);
+  transition: --wall-top 1.4s var(--ease-soft), --wall-bottom 1.4s var(--ease-soft), color 0.8s var(--ease-soft);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -309,6 +317,23 @@ button, input, textarea {
 
 button {
   cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#note-input:focus-visible {
+  outline: none;
+}
+
+.note-paper:focus-within {
+  border-color: rgba(30, 138, 120, 0.55);
+  box-shadow:
+    0 12px 26px rgba(14, 18, 24, 0.28),
+    0 0 0 2px rgba(30, 138, 120, 0.22),
+    0 2px 0 rgba(255, 255, 255, 0.65) inset;
 }
 
 [hidden] {
@@ -776,6 +801,7 @@ body.is-focus .windowsill-area {
     var(--sky-3) 74%,
     var(--sky-4) 100%
   );
+  transition: --sky-1 1.4s var(--ease-soft), --sky-2 1.4s var(--ease-soft), --sky-3 1.4s var(--ease-soft), --sky-4 1.4s var(--ease-soft);
 }
 
 /* 晴天柔和太阳 */
@@ -821,6 +847,31 @@ body.is-focus .windowsill-area {
 @keyframes twinkle {
   from { opacity: 0.35; transform: scale(0.9); }
   to { opacity: 0.98; transform: scale(1.15); }
+}
+
+/* 晴夜偶发微弱流星 */
+.shooting-star {
+  position: absolute;
+  top: 14%;
+  left: 68%;
+  width: 96px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 252, 240, 0.95), rgba(220, 238, 255, 0));
+  transform: rotate(-24deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body[data-time="night"][data-weather="clear"] .shooting-star {
+  animation: shootingStar 22s ease-out infinite;
+  animation-delay: 6s;
+}
+
+@keyframes shootingStar {
+  0%, 92%, 100% { transform: translate(0, 0) rotate(-24deg) scaleX(0.2); opacity: 0; }
+  93.5% { opacity: 0.9; }
+  97% { transform: translate(-220px, 98px) rotate(-24deg) scaleX(1); opacity: 0; }
 }
 
 .moon-layer {
@@ -1663,6 +1714,38 @@ body[data-curtain="closed"] .curtain {
   color: var(--ink-faint);
 }
 
+.plant-rename-form {
+  margin-top: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.plant-rename-form input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--paper-edge);
+  background: #ffffff;
+  font-size: 0.78rem;
+}
+
+.plant-rename-save {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: none;
+  background: var(--accent);
+  color: #f4f7f9;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.plant-rename-save:hover {
+  background: var(--accent-hover);
+}
+
 .plant-tip-sub {
   margin-top: 5px;
   font-size: 0.78rem;
@@ -2331,15 +2414,47 @@ body[data-window="open"] .cat-head {
   top: 64px;
   transform: translateX(-50%);
   z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(24, 32, 40, 0.9);
+  background: rgba(20, 30, 42, 0.92);
   color: #f3f6f8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   font-family: var(--font-ui);
   font-size: 0.82rem;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   white-space: nowrap;
   pointer-events: none;
+  animation: toastIn 0.22s var(--ease-soft);
+}
+
+.toast.has-action {
+  pointer-events: auto;
+  padding-right: 10px;
+}
+
+.toast-action-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffe29e;
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: background 0.18s ease;
+}
+
+.toast-action-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 /* ==================== 窄屏 / 移动端适配 ==================== */
@@ -2518,6 +2633,34 @@ body[data-window="open"] .cat-head {
   }
 }
 
+/* ==================== 黄昏 / 夜晚柔和纸面与暗色适配 ==================== */
+
+body[data-time="dusk"] .note-paper,
+body[data-time="dusk"] .daily-card {
+  background: linear-gradient(180deg, #f3f0ea, #e7e4df);
+  border-color: rgba(48, 42, 36, 0.16);
+}
+
+body[data-time="night"] .note-paper,
+body[data-time="night"] .daily-card {
+  background: linear-gradient(180deg, #e7e5de, #dcdad2);
+  border-color: rgba(20, 28, 40, 0.28);
+  box-shadow:
+    0 10px 24px rgba(4, 8, 16, 0.42),
+    0 1px 0 rgba(255, 244, 224, 0.4) inset;
+}
+
+body[data-time="night"] .popover,
+body[data-time="night"] .plant-tooltip {
+  background: rgba(235, 239, 244, 0.95);
+  box-shadow: 0 18px 46px rgba(4, 8, 16, 0.46);
+}
+
+body[data-time="night"] .notes-drawer {
+  background: #e4ebf0;
+  box-shadow: 0 -16px 48px rgba(4, 8, 16, 0.48);
+}
+
 /* ==================== 尊重系统的减少动态效果 ==================== */
 
 @media (prefers-reduced-motion: reduce) {
@@ -2529,6 +2672,7 @@ body[data-window="open"] .cat-head {
 
   .cloud-svg,
   .star-dot,
+  .shooting-star,
   .steam-wisp {
     animation: none !important;
   }

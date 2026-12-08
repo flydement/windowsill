@@ -8,6 +8,7 @@
     recentCities: "windowsill.recentCities.v1",
     weatherCache: "windowsill.weatherCache.v2",
     notes: "windowsill.notes.v1",
+    draft: "windowsill.draft.v1",
     plant: "windowsill.plant.v1",
     prefs: "windowsill.prefs.v1",
   };
@@ -334,10 +335,13 @@
       this.masterGain = null;
       this.ambientFilter = null;
       this.ambientGain = null;
+      this.breezeLfo = null;
+      this.breezeDepth = null;
       this.noiseSource = null;
       this.dropletTimer = null;
       this.currentWeather = "clear";
       this.windowOpen = false;
+      this.pageHidden = false;
     }
 
     init() {
@@ -374,6 +378,16 @@
       this.ambientFilter.type = "lowpass";
       this.ambientFilter.frequency.value = 480;
 
+      // 极缓微风呼吸调制，避免纯静态白噪
+      this.breezeLfo = this.ctx.createOscillator();
+      this.breezeLfo.type = "sine";
+      this.breezeLfo.frequency.value = 0.08;
+      this.breezeDepth = this.ctx.createGain();
+      this.breezeDepth.gain.value = 60;
+      this.breezeLfo.connect(this.breezeDepth);
+      this.breezeDepth.connect(this.ambientFilter.frequency);
+      this.breezeLfo.start();
+
       this.ambientGain = this.ctx.createGain();
       this.ambientGain.gain.value = 0.0001;
 
@@ -381,6 +395,22 @@
       this.ambientFilter.connect(this.ambientGain);
       this.ambientGain.connect(this.masterGain);
       this.noiseSource.start();
+    }
+
+    setHidden(hidden) {
+      this.pageHidden = hidden;
+      this.syncDroplets();
+    }
+
+    syncDroplets() {
+      clearInterval(this.dropletTimer);
+      this.dropletTimer = null;
+      const isRainy = this.currentWeather === "rain" || this.currentWeather === "thunder";
+      if (this.enabled && isRainy && !this.pageHidden) {
+        this.dropletTimer = setInterval(() => {
+          if (Math.random() < 0.55) this.playRainTick();
+        }, 420);
+      }
     }
 
     setVolume(vol01) {
@@ -419,14 +449,11 @@
         : (windowOpen ? 0.055 : 0.022);
 
       this.ambientFilter.frequency.setTargetAtTime(targetFreq, now, 0.35);
-      this.ambientGain.gain.setTargetAtTime(this.enabled ? targetVol : 0.0001, now, 0.35);
-
-      clearInterval(this.dropletTimer);
-      if (this.enabled && isRainy) {
-        this.dropletTimer = setInterval(() => {
-          if (Math.random() < 0.55) this.playRainTick();
-        }, 420);
+      if (this.breezeDepth) {
+        this.breezeDepth.gain.setTargetAtTime(isRainy ? (windowOpen ? 160 : 55) : (windowOpen ? 95 : 35), now, 0.4);
       }
+      this.ambientGain.gain.setTargetAtTime(this.enabled ? targetVol : 0.0001, now, 0.35);
+      this.syncDroplets();
     }
 
     playRainTick() {
@@ -608,22 +635,25 @@
       const osc = this.ctx.createOscillator();
       const lfo = this.ctx.createOscillator();
       const lfoGain = this.ctx.createGain();
-      const gain = this.ctx.createGain();
+      const modGain = this.ctx.createGain();
+      const envGain = this.ctx.createGain();
 
       osc.type = "sine";
       osc.frequency.setValueAtTime(64, now);
       lfo.type = "sine";
       lfo.frequency.setValueAtTime(24, now);
-      lfoGain.gain.setValueAtTime(0.032, now);
+      modGain.gain.setValueAtTime(0.65, now);
+      lfoGain.gain.setValueAtTime(0.35, now);
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.055, now + 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+      envGain.gain.setValueAtTime(0.0001, now);
+      envGain.gain.linearRampToValueAtTime(0.06, now + 0.14);
+      envGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
 
       lfo.connect(lfoGain);
-      lfoGain.connect(gain.gain);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
+      lfoGain.connect(modGain.gain);
+      osc.connect(modGain);
+      modGain.connect(envGain);
+      envGain.connect(this.masterGain);
       osc.start(now);
       lfo.start(now);
       osc.stop(now + 0.88);
@@ -644,25 +674,54 @@
       this.glassDrops = [];
       this.rafId = null;
       this.lightningTimer = null;
+      this.lastFrameTime = 0;
+      this.pageHidden = false;
       this.w = 0;
       this.h = 0;
 
       this.resize();
-      window.addEventListener("resize", () => this.resize());
+      if (typeof ResizeObserver !== "undefined") {
+        this.ro = new ResizeObserver(() => this.resize());
+        this.ro.observe(this.canvas.parentElement);
+      } else {
+        window.addEventListener("resize", () => this.resize());
+      }
     }
 
     resize() {
       const rect = this.canvas.parentElement.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.w = Math.max(rect.width, 1);
-      this.h = Math.max(rect.height, 1);
+      const nextW = Math.max(Math.round(rect.width), 1);
+      const nextH = Math.max(Math.round(rect.height), 1);
+      if (nextW === this.w && nextH === this.h) return;
+      this.w = nextW;
+      this.h = nextH;
       this.canvas.width = Math.round(this.w * dpr);
       this.canvas.height = Math.round(this.h * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.seedParticles();
       if (prefersReducedMotion()) {
-        this.drawFrame(true);
+        this.drawFrame(true, 1);
       }
+    }
+
+    setHidden(hidden) {
+      this.pageHidden = hidden;
+      if (hidden) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+        clearTimeout(this.lightningTimer);
+      } else {
+        this.lastFrameTime = 0;
+        this.scheduleLightning();
+        if (this.hasAnimatedWeather() && !prefersReducedMotion()) {
+          this.loop(performance.now());
+        }
+      }
+    }
+
+    hasAnimatedWeather() {
+      return this.weather === "rain" || this.weather === "thunder" || this.weather === "snow";
     }
 
     setScene(weather, timeOfDay) {
@@ -676,11 +735,13 @@
       }
 
       cancelAnimationFrame(this.rafId);
-      if (weather === "rain" || weather === "thunder" || weather === "snow") {
+      this.rafId = null;
+      if (this.hasAnimatedWeather()) {
         if (prefersReducedMotion()) {
-          this.drawFrame(true);
-        } else {
-          this.loop();
+          this.drawFrame(true, 1);
+        } else if (!this.pageHidden) {
+          this.lastFrameTime = 0;
+          this.loop(performance.now());
         }
       } else {
         this.ctx.clearRect(0, 0, this.w, this.h);
@@ -730,17 +791,17 @@
 
     scheduleLightning() {
       clearTimeout(this.lightningTimer);
-      if (this.weather !== "thunder" || prefersReducedMotion()) return;
+      if (this.weather !== "thunder" || prefersReducedMotion() || this.pageHidden) return;
       const delay = 4500 + Math.random() * 6500;
       this.lightningTimer = setTimeout(() => {
-        if (this.weather === "thunder") {
+        if (this.weather === "thunder" && !this.pageHidden) {
           this.onLightning();
           this.scheduleLightning();
         }
       }, delay);
     }
 
-    drawFrame(isStatic = false) {
+    drawFrame(isStatic = false, dt = 1) {
       const ctx = this.ctx;
       ctx.clearRect(0, 0, this.w, this.h);
 
@@ -757,8 +818,8 @@
           ctx.stroke();
 
           if (!isStatic) {
-            p.x -= 0.9;
-            p.y += p.speed;
+            p.x -= 0.9 * dt;
+            p.y += p.speed * dt;
             if (p.y > this.h) {
               p.y = -p.len;
               p.x = Math.random() * (this.w + 40);
@@ -781,10 +842,10 @@
 
           if (!isStatic) {
             if (d.pause > 0) {
-              d.pause -= 1;
+              d.pause -= dt;
             } else {
-              d.y += d.vy;
-              if (Math.random() < 0.015) d.pause = 20 + Math.random() * 55;
+              d.y += d.vy * dt;
+              if (Math.random() < 0.015 * dt) d.pause = 20 + Math.random() * 55;
             }
             if (d.y - d.trail > this.h) {
               d.y = -10;
@@ -800,9 +861,9 @@
           ctx.fill();
 
           if (!isStatic) {
-            p.drift += 0.015;
-            p.y += p.speed;
-            p.x += Math.sin(p.drift) * 0.42;
+            p.drift += 0.015 * dt;
+            p.y += p.speed * dt;
+            p.x += Math.sin(p.drift) * 0.42 * dt;
             if (p.y > this.h + 6) {
               p.y = -6;
               p.x = Math.random() * this.w;
@@ -812,9 +873,12 @@
       }
     }
 
-    loop() {
-      this.drawFrame(false);
-      this.rafId = requestAnimationFrame(() => this.loop());
+    loop(now) {
+      if (this.pageHidden) return;
+      const dt = this.lastFrameTime ? Math.min((now - this.lastFrameTime) / 16.667, 2.5) : 1;
+      this.lastFrameTime = now;
+      this.drawFrame(false, dt);
+      this.rafId = requestAnimationFrame((ts) => this.loop(ts));
     }
   }
 
@@ -884,6 +948,7 @@
     notePaper: document.getElementById("note-paper"),
     noteInput: document.getElementById("note-input"),
     noteCharCount: document.getElementById("note-char-count"),
+    noteHint: document.getElementById("note-hint"),
     flyBtn: document.getElementById("fly-btn"),
     noteFocusBackdrop: document.getElementById("note-focus-backdrop"),
 
@@ -891,6 +956,8 @@
     plantBtn: document.getElementById("plant-btn"),
     plantTooltip: document.getElementById("plant-tooltip"),
     plantNameBtn: document.getElementById("plant-name-btn"),
+    plantRenameForm: document.getElementById("plant-rename-form"),
+    plantRenameInput: document.getElementById("plant-rename-input"),
     plantDaysText: document.getElementById("plant-days-text"),
     plantStatusText: document.getElementById("plant-status-text"),
     plantProgressDots: document.getElementById("plant-progress-dots"),
@@ -926,6 +993,8 @@
     wxDailyList: document.getElementById("wx-daily-list"),
 
     toast: document.getElementById("toast"),
+    toastMsg: document.getElementById("toast-msg"),
+    toastAction: document.getElementById("toast-action"),
   };
 
   const savedPrefs = loadJSON(STORAGE_KEYS.prefs, {});
@@ -984,13 +1053,26 @@
   const weatherCanvas = new WeatherCanvas(dom.weatherCanvas, triggerLightning);
 
   let toastTimer = null;
-  function showToast(msg) {
-    dom.toast.textContent = msg;
+  let toastActionHandler = null;
+  function showToast(msg, options = null) {
+    dom.toastMsg.textContent = msg;
+    if (options && options.actionLabel && typeof options.onAction === "function") {
+      toastActionHandler = options.onAction;
+      dom.toastAction.textContent = options.actionLabel;
+      dom.toastAction.hidden = false;
+      dom.toast.classList.add("has-action");
+    } else {
+      toastActionHandler = null;
+      dom.toastAction.hidden = true;
+      dom.toast.classList.remove("has-action");
+    }
     dom.toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       dom.toast.hidden = true;
-    }, 2400);
+      dom.toast.classList.remove("has-action");
+      toastActionHandler = null;
+    }, options?.duration || 2400);
   }
 
   /* ==================== 星空与城市夜灯初始化 ==================== */
@@ -1128,6 +1210,20 @@
       ? `${sunInfo}（离线缓存）`
       : sunInfo;
 
+    // 真实日间太阳弧线位置（预览模式下沿用 CSS 预设）
+    const srMin = state.liveWeather.sunriseMin ?? 390;
+    const ssMin = state.liveWeather.sunsetMin ?? 1100;
+    if (!state.preview.active && activeTime !== "night" && ssMin > srMin) {
+      const progress = Math.max(0, Math.min(1, (localMin - srMin) / (ssMin - srMin)));
+      const sunLeft = 14 + progress * 72;
+      const sunTop = 58 - Math.sin(progress * Math.PI) * 44;
+      dom.body.style.setProperty("--sun-left", `${sunLeft.toFixed(1)}%`);
+      dom.body.style.setProperty("--sun-top", `${sunTop.toFixed(1)}%`);
+    } else {
+      dom.body.style.removeProperty("--sun-left");
+      dom.body.style.removeProperty("--sun-top");
+    }
+
     // 月相可见度
     let moonOpacity = 0;
     if (activeTime === "night") {
@@ -1202,7 +1298,16 @@
     dom.dailyPromptText.textContent = pool[idx];
   }
 
+  let weatherReqSeq = 0;
+  let weatherAbortCtrl = null;
+
   async function fetchCityWeather(city, force = false) {
+    const reqId = ++weatherReqSeq;
+    if (weatherAbortCtrl) {
+      weatherAbortCtrl.abort();
+      weatherAbortCtrl = null;
+    }
+
     const cacheKey = `${city.lat.toFixed(2)},${city.lon.toFixed(2)}`;
     const cache = loadJSON(STORAGE_KEYS.weatherCache, {});
     const cached = cache[cacheKey];
@@ -1222,13 +1327,16 @@
       `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max` +
       `&timezone=auto&forecast_days=5`;
 
+    const controller = new AbortController();
+    weatherAbortCtrl = controller;
+    const timeout = setTimeout(() => controller.abort(), 7500);
+
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 7500);
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeout);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
+      if (reqId !== weatherReqSeq) return;
 
       const sunriseIso = json.daily?.sunrise?.[0];
       const sunsetIso = json.daily?.sunset?.[0];
@@ -1293,6 +1401,8 @@
       applyScene();
       renderWeatherPanel();
     } catch {
+      clearTimeout(timeout);
+      if (reqId !== weatherReqSeq) return;
       if (cached?.data) {
         state.liveWeather = { ...cached.data, offline: true };
       } else {
@@ -1490,15 +1600,21 @@
     showToast(`窗外已切到 ${state.city.name}`);
   }
 
+  let citySearchAbortCtrl = null;
+
   async function searchCities(query) {
     const q = query.trim();
     if (!q) return;
+    if (citySearchAbortCtrl) citySearchAbortCtrl.abort();
+    const controller = new AbortController();
+    citySearchAbortCtrl = controller;
+
     dom.citySearchStatus.textContent = "正在寻找城市…";
     dom.cityResults.innerHTML = "";
 
     try {
       const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=zh&format=json`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new Error("network");
       const data = await res.json();
       const results = data.results || [];
@@ -1525,7 +1641,8 @@
         li.appendChild(btn);
         dom.cityResults.appendChild(li);
       });
-    } catch {
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
       dom.citySearchStatus.textContent = "暂时连不上地理编码服务，可先选下方常见城市。";
     }
   }
@@ -1638,6 +1755,7 @@
     }
   }
 
+  let plantGlowTimer = null;
   function waterPlant() {
     const today = getTodayLocalKey();
     const alreadyToday = state.plant.wateredDays.includes(today);
@@ -1653,7 +1771,8 @@
     dom.plantZone.classList.remove("is-watered-glow");
     void dom.plantZone.offsetWidth;
     dom.plantZone.classList.add("is-watered-glow");
-    setTimeout(() => dom.plantZone.classList.remove("is-watered-glow"), 1200);
+    clearTimeout(plantGlowTimer);
+    plantGlowTimer = setTimeout(() => dom.plantZone.classList.remove("is-watered-glow"), 1200);
 
     renderPlant();
 
@@ -1693,9 +1812,22 @@
     setTimeout(() => plane.remove(), 2300);
   }
 
+  let isSendingNote = false;
+
+  function saveDraft(val) {
+    try {
+      if (val) localStorage.setItem(STORAGE_KEYS.draft, val);
+      else localStorage.removeItem(STORAGE_KEYS.draft);
+    } catch {
+      // 静默降级
+    }
+  }
+
   function sendNote() {
+    if (isSendingNote) return;
     const text = dom.noteInput.value.trim();
     if (!text) return;
+    isSendingNote = true;
 
     exitMobileNoteFocus();
 
@@ -1727,6 +1859,7 @@
       state.notes = state.notes.slice(0, MAX_NOTES);
     }
     saveJSON(STORAGE_KEYS.notes, state.notes);
+    saveDraft("");
 
     dom.flyBtn.disabled = true;
     setTimeout(() => {
@@ -1736,6 +1869,7 @@
 
       setTimeout(() => {
         dom.noteInput.value = "";
+        isSendingNote = false;
         updateNoteCounter();
         dom.notePaper.classList.remove("is-folding");
         renderDrawer();
@@ -1745,9 +1879,10 @@
   }
 
   function updateNoteCounter() {
-    const len = dom.noteInput.value.length;
-    dom.noteCharCount.textContent = `${len}/180`;
-    dom.flyBtn.disabled = dom.noteInput.value.trim().length === 0;
+    const val = dom.noteInput.value;
+    dom.noteCharCount.textContent = `${val.length}/180`;
+    dom.flyBtn.disabled = isSendingNote || val.trim().length === 0;
+    if (!isSendingNote) saveDraft(val);
   }
 
   function matchesFilter(note, filter, query) {
@@ -1936,19 +2071,47 @@
     reader.onload = () => {
       try {
         const data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== "object") throw new Error("invalid");
+        let importedSomething = false;
         if (Array.isArray(data.notes)) {
-          state.notes = data.notes.slice(0, MAX_NOTES);
+          const seenIds = new Set();
+          state.notes = data.notes
+            .filter((n) => n && typeof n === "object" && typeof n.text === "string" && n.text.trim())
+            .slice(0, MAX_NOTES)
+            .map((n, idx) => {
+              let id = typeof n.id === "string" && n.id ? n.id : `imp-${Date.now()}-${idx}`;
+              if (seenIds.has(id)) id = `${id}-${idx}`;
+              seenIds.add(id);
+              const weather = WEATHER_META[n.weather] ? n.weather : "clear";
+              const wm = WEATHER_META[weather];
+              return {
+                id,
+                text: n.text.trim().slice(0, 180),
+                starred: Boolean(n.starred),
+                createdAt: typeof n.createdAt === "string" ? n.createdAt : new Date().toISOString(),
+                dateLabel: typeof n.dateLabel === "string" ? n.dateLabel : getTodayLocalKey(),
+                city: typeof n.city === "string" ? n.city : state.city.name,
+                weather,
+                weatherIcon: typeof n.weatherIcon === "string" ? n.weatherIcon : wm.icon,
+                weatherLabel: typeof n.weatherLabel === "string" ? n.weatherLabel : wm.label,
+                temp: Number.isFinite(n.temp) ? Math.round(n.temp) : null,
+              };
+            });
           saveJSON(STORAGE_KEYS.notes, state.notes);
+          importedSomething = true;
         }
         if (data.plant && Array.isArray(data.plant.wateredDays)) {
+          const validDays = Array.from(new Set(data.plant.wateredDays.filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d))));
           state.plant = {
-            name: data.plant.name || "小绿萝",
-            firstSeen: data.plant.firstSeen || getTodayLocalKey(),
-            wateredDays: data.plant.wateredDays,
-            lastWatered: data.plant.lastWatered || null,
+            name: (typeof data.plant.name === "string" && data.plant.name.trim() ? data.plant.name.trim() : "小绿萝").slice(0, 12),
+            firstSeen: typeof data.plant.firstSeen === "string" ? data.plant.firstSeen : getTodayLocalKey(),
+            wateredDays: validDays,
+            lastWatered: typeof data.plant.lastWatered === "string" ? data.plant.lastWatered : null,
           };
           saveJSON(STORAGE_KEYS.plant, state.plant);
+          importedSomething = true;
         }
+        if (!importedSomething) throw new Error("empty");
         renderPlant();
         renderDrawer();
         showToast("已恢复窗台记录");
@@ -2017,18 +2180,21 @@
     showToast(next ? "窗边环境音已开启" : "已静音");
   }
 
+  let teaTimer = null;
   function holdWarmTea() {
     state.teaWarmUntil = Date.now() + 10000;
     sound.playTeaCup();
     applyScene();
     showToast("捧起热茶，暖一暖手");
-    setTimeout(() => applyScene(), 10200);
+    clearTimeout(teaTimer);
+    teaTimer = setTimeout(() => applyScene(), 10200);
   }
 
   function closePopovers() {
     dom.cityPopover.hidden = true;
     dom.previewPopover.hidden = true;
     dom.plantTooltip.hidden = true;
+    if (dom.plantRenameForm) dom.plantRenameForm.hidden = true;
     dom.cityBtn.setAttribute("aria-expanded", "false");
     dom.weatherBtn.setAttribute("aria-expanded", "false");
   }
@@ -2189,15 +2355,33 @@
 
     dom.plantNameBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const next = window.prompt("给这盆植物起个名字：", state.plant.name || "小绿萝");
-      if (next && next.trim()) {
-        state.plant.name = next.trim().slice(0, 12);
-        saveJSON(STORAGE_KEYS.plant, state.plant);
-        renderPlant();
+      if (!dom.plantRenameForm) return;
+      const willShow = dom.plantRenameForm.hidden;
+      dom.plantRenameForm.hidden = !willShow;
+      if (willShow) {
+        dom.plantRenameInput.value = state.plant.name || "小绿萝";
+        dom.plantRenameInput.focus();
+        dom.plantRenameInput.select();
       }
     });
 
+    if (dom.plantRenameForm) {
+      dom.plantRenameForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = dom.plantRenameInput.value.trim().slice(0, 12);
+        if (next) {
+          state.plant.name = next;
+          saveJSON(STORAGE_KEYS.plant, state.plant);
+          renderPlant();
+          showToast(`以后就叫它「${next}」了`);
+        }
+        dom.plantRenameForm.hidden = true;
+      });
+    }
+
     // 猫咪交互（白天打盹时轻呼噜，黄昏/夜晚醒着时轻喵）
+    let catMeowTimer = null;
     dom.catBtn.addEventListener("click", () => {
       const isSleeping = dom.catBtn.dataset.pose === "sleep";
       dom.catBubble.textContent = isSleeping ? "呼噜呼噜…" : "喵～";
@@ -2209,7 +2393,20 @@
       dom.catBtn.classList.remove("is-meowing");
       void dom.catBtn.offsetWidth;
       dom.catBtn.classList.add("is-meowing");
-      setTimeout(() => dom.catBtn.classList.remove("is-meowing"), 1150);
+      clearTimeout(catMeowTimer);
+      catMeowTimer = setTimeout(() => dom.catBtn.classList.remove("is-meowing"), 1150);
+    });
+
+    // Toast 内联操作按钮（如撤销删除）
+    dom.toastAction.addEventListener("click", () => {
+      if (typeof toastActionHandler === "function") {
+        const fn = toastActionHandler;
+        toastActionHandler = null;
+        clearTimeout(toastTimer);
+        dom.toast.hidden = true;
+        dom.toast.classList.remove("has-action");
+        fn();
+      }
     });
 
     // 抽屉与双 Tab
@@ -2223,6 +2420,23 @@
       fetchCityWeather(state.city, true);
       showToast("正在刷新天气预报…");
     });
+
+    // 移动端抽屉顶部下滑关闭
+    let drawerTouchStartY = null;
+    const drawerHeader = dom.notesDrawer.querySelector(".drawer-header");
+    const handleDrawerTouchStart = (e) => {
+      if (e.touches.length === 1) drawerTouchStartY = e.touches[0].clientY;
+    };
+    const handleDrawerTouchEnd = (e) => {
+      if (drawerTouchStartY !== null && e.changedTouches.length === 1) {
+        if (e.changedTouches[0].clientY - drawerTouchStartY > 68) closeDrawer();
+      }
+      drawerTouchStartY = null;
+    };
+    if (drawerHeader) {
+      drawerHeader.addEventListener("touchstart", handleDrawerTouchStart, { passive: true });
+      drawerHeader.addEventListener("touchend", handleDrawerTouchEnd, { passive: true });
+    }
 
     dom.randomNoteBtn.addEventListener("click", showRandomNote);
 
@@ -2245,8 +2459,9 @@
       const btn = e.target.closest(".card-action-btn");
       if (!btn) return;
       const { action, id } = btn.dataset;
-      const target = state.notes.find((n) => n.id === id);
-      if (!target) return;
+      const idx = state.notes.findIndex((n) => n.id === id);
+      if (idx < 0) return;
+      const target = state.notes[idx];
 
       if (action === "star") {
         target.starred = !target.starred;
@@ -2255,10 +2470,21 @@
       } else if (action === "copy") {
         copyText(target.text);
       } else if (action === "delete") {
-        state.notes = state.notes.filter((n) => n.id !== id);
+        const removed = target;
+        state.notes.splice(idx, 1);
         saveJSON(STORAGE_KEYS.notes, state.notes);
         renderDrawer();
-        showToast("已移出这张纸条");
+        showToast("已移出这张纸条", {
+          actionLabel: "撤销",
+          duration: 5000,
+          onAction: () => {
+            const insertAt = Math.min(idx, state.notes.length);
+            state.notes.splice(insertAt, 0, removed);
+            saveJSON(STORAGE_KEYS.notes, state.notes);
+            renderDrawer();
+            showToast("已放回抽屉");
+          },
+        });
       }
     });
 
@@ -2351,13 +2577,35 @@
     renderPlant();
     renderDrawer();
     renderWeatherPanel();
+
+    // 恢复未发出的纸条草稿 & 按平台显示快捷键提示
+    try {
+      const savedDraft = localStorage.getItem(STORAGE_KEYS.draft);
+      if (savedDraft) dom.noteInput.value = savedDraft.slice(0, 180);
+    } catch {
+      // 静默降级
+    }
+    if (dom.noteHint) {
+      const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+      dom.noteHint.textContent = `${isApple ? "⌘↵" : "Ctrl+↵"} 折成纸飞机，收进抽屉`;
+    }
+
     updateNoteCounter();
     bindEvents();
+
+    document.addEventListener("visibilitychange", () => {
+      const hidden = document.hidden;
+      weatherCanvas.setHidden(hidden);
+      sound.setHidden(hidden);
+      if (!hidden) applyScene();
+    });
 
     applyScene();
     fetchCityWeather(state.city);
 
-    setInterval(applyScene, 30 * 1000);
+    setInterval(() => {
+      if (!document.hidden) applyScene();
+    }, 30 * 1000);
     setInterval(() => fetchCityWeather(state.city, true), WEATHER_CACHE_TTL_MS);
   }
 

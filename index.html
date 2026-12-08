@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e8a78'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%234aa8eb'/%3E%3Ccircle cx='40' cy='21' r='6' fill='%23ffe082'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%23593319' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%23b56b3b'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261207" />
+  <link rel="stylesheet" href="styles.css?v=20261208" />
 </head>
 <body data-time="day" data-weather="clear" data-scenery="sea" data-window="closed" data-curtain="open" data-lamp="auto">
   <!-- 顶部极简工具栏 -->
@@ -148,7 +148,9 @@
           </div>
 
           <!-- 星空层 -->
-          <div class="stars-layer" id="stars-layer" aria-hidden="true"></div>
+          <div class="stars-layer" id="stars-layer" aria-hidden="true">
+            <span class="shooting-star" aria-hidden="true"></span>
+          </div>
 
           <!-- 月相层 -->
           <div class="moon-layer" id="moon-layer" aria-hidden="true" title="">
@@ -369,11 +371,15 @@
           <!-- 右侧：鲜活绿萝盆栽 + 随时间作息的窗台小猫 -->
           <div class="sill-right-cluster">
             <div class="plant-zone" id="plant-zone">
-              <div class="plant-tooltip" id="plant-tooltip" role="status" aria-live="polite" hidden>
+              <div class="plant-tooltip" id="plant-tooltip" role="dialog" aria-label="绿萝状态" hidden>
                 <div class="plant-tip-row">
                   <button type="button" id="plant-name-btn" class="plant-name-btn" title="点击给它起个名字">小绿萝</button>
                   <span id="plant-days-text" class="plant-days">陪你的第 1 天</span>
                 </div>
+                <form id="plant-rename-form" class="plant-rename-form" hidden>
+                  <input type="text" id="plant-rename-input" maxlength="12" placeholder="起个名字…" aria-label="植物名字" />
+                  <button type="submit" class="plant-rename-save">确定</button>
+                </form>
                 <div class="plant-tip-sub" id="plant-status-text">还没浇过水</div>
                 <div class="plant-progress-dots" id="plant-progress-dots" aria-hidden="true"></div>
                 <div class="plant-tip-actions">
@@ -527,8 +533,11 @@
   </aside>
 
   <!-- 轻提示 Toast -->
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-msg"></span>
+    <button type="button" id="toast-action" class="toast-action-btn" hidden></button>
+  </div>
 
-  <script src="app.js?v=20261207"></script>
+  <script src="app.js?v=20261208"></script>
 </body>
 </html>
