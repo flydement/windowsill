@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e8a78'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%234aa8eb'/%3E%3Ccircle cx='40' cy='21' r='6' fill='%23ffe082'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%23593319' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%23b56b3b'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261208" />
+  <link rel="stylesheet" href="styles.css?v=20261209" />
 </head>
 <body data-time="day" data-weather="clear" data-scenery="sea" data-window="closed" data-curtain="open" data-lamp="auto">
   <!-- 顶部极简工具栏 -->
@@ -200,7 +200,7 @@
               <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
                 <path d="M0 240V148Q175 96 355 152T730 132T1030 156T1200 130V240Z" fill="var(--hill-near)"/>
                 <rect x="0" y="182" width="1200" height="58" fill="var(--water-surface)"/>
-                <path d="M180 198h125M440 212h170M740 200h110M935 216h130" stroke="rgba(255,255,255,0.34)" stroke-width="2.2" stroke-linecap="round"/>
+                <path class="water-shimmer" d="M180 198h125M440 212h170M740 200h110M935 216h130" stroke="rgba(255,255,255,0.34)" stroke-width="2.2" stroke-linecap="round"/>
                 <!-- 湖畔小屋与远灯 -->
                 <path d="M812 182v-14l14-10 14 10v14z" fill="var(--hill-near)"/>
                 <g class="city-lights">
@@ -218,7 +218,7 @@
               </svg>
               <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
                 <rect x="0" y="164" width="1200" height="76" fill="var(--water-surface)"/>
-                <path d="M90 186h130M330 202h175M620 192h140M950 208h145" stroke="rgba(255,255,255,0.3)" stroke-width="2.2" stroke-linecap="round"/>
+                <path class="water-shimmer" d="M90 186h130M330 202h175M620 192h140M950 208h145" stroke="rgba(255,255,255,0.3)" stroke-width="2.2" stroke-linecap="round"/>
                 <!-- 远帆 -->
                 <path d="M268 166l16-30 10 30z" fill="rgba(255,255,255,0.78)"/>
                 <path d="M262 166h38l-6 6h-26z" fill="#3a4c60"/>
@@ -230,7 +230,7 @@
                 <path d="M846 90l16-14 16 14z" fill="#d95d47"/>
                 <g class="city-lights">
                   <circle cx="862" cy="96" r="5.5" fill="#ffe69b"/>
-                  <polygon points="862,96 660,64 660,128" fill="rgba(255,235,165,0.28)"/>
+                  <polygon class="lighthouse-beam" points="862,96 660,64 660,128" fill="rgba(255,235,165,0.28)"/>
                   <circle cx="1010" cy="172" r="2.8" fill="#f7c86d"/>
                   <circle cx="1046" cy="172" r="2.8" fill="#ffe7a3"/>
                 </g>
@@ -334,14 +334,14 @@
               </svg>
             </button>
 
-            <!-- 今日留意小卡 -->
-            <aside class="daily-card" id="daily-card" aria-label="今日留意">
+            <!-- 今日留意小卡（轻点可换一句） -->
+            <button type="button" class="daily-card" id="daily-card" aria-label="今日留意，轻点换一句" title="轻点换一句今日留意">
               <div class="daily-card-head">
                 <span class="daily-kicker">今日留意</span>
                 <span class="daily-date" id="daily-date-label"></span>
               </div>
               <p class="daily-prompt" id="daily-prompt-text">听一听窗外此刻最远的声音。</p>
-            </aside>
+            </button>
           </div>
 
           <!-- 中间：今日纸条 -->
@@ -456,8 +456,12 @@
     </section>
   </main>
 
-  <!-- 专注模式退出按钮 -->
-  <button type="button" id="focus-exit-btn" class="focus-exit-btn" hidden>回到窗台 <kbd>Esc</kbd></button>
+  <!-- 专注模式极简悬浮控制条 -->
+  <div id="focus-dock" class="focus-dock" hidden>
+    <button type="button" id="focus-window-btn" class="focus-dock-btn" title="推开或合上窗户 (O)">开窗</button>
+    <button type="button" id="focus-sound-btn" class="focus-dock-btn" title="开启或关闭环境音 (S)">静音</button>
+    <button type="button" id="focus-exit-btn" class="focus-dock-btn focus-exit-btn">回到窗台 <kbd>Esc</kbd></button>
+  </div>
 
   <!-- 手机端聚焦写字时的背景遮罩 -->
   <div id="note-focus-backdrop" class="note-focus-backdrop" hidden></div>
@@ -538,6 +542,6 @@
     <button type="button" id="toast-action" class="toast-action-btn" hidden></button>
   </div>
 
-  <script src="app.js?v=20261208"></script>
+  <script src="app.js?v=20261209"></script>
 </body>
 </html>

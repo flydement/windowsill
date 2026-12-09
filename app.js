@@ -339,7 +339,9 @@
       this.breezeDepth = null;
       this.noiseSource = null;
       this.dropletTimer = null;
+      this.birdTimer = null;
       this.currentWeather = "clear";
+      this.timeOfDay = "day";
       this.windowOpen = false;
       this.pageHidden = false;
     }
@@ -399,18 +401,63 @@
 
     setHidden(hidden) {
       this.pageHidden = hidden;
-      this.syncDroplets();
+      this.syncAmbientEvents();
     }
 
-    syncDroplets() {
+    syncAmbientEvents() {
       clearInterval(this.dropletTimer);
       this.dropletTimer = null;
+      clearTimeout(this.birdTimer);
+      this.birdTimer = null;
+      if (!this.enabled || this.pageHidden) return;
+
       const isRainy = this.currentWeather === "rain" || this.currentWeather === "thunder";
-      if (this.enabled && isRainy && !this.pageHidden) {
+      if (isRainy) {
         this.dropletTimer = setInterval(() => {
           if (Math.random() < 0.55) this.playRainTick();
         }, 420);
+      } else if (
+        this.windowOpen &&
+        (this.timeOfDay === "day" || this.timeOfDay === "dawn") &&
+        (this.currentWeather === "clear" || this.currentWeather === "cloudy")
+      ) {
+        this.scheduleNextBird();
       }
+    }
+
+    scheduleNextBird() {
+      clearTimeout(this.birdTimer);
+      const delay = 8500 + Math.random() * 10500;
+      this.birdTimer = setTimeout(() => {
+        if (!this.enabled || this.pageHidden || !this.windowOpen) return;
+        if ((this.timeOfDay === "day" || this.timeOfDay === "dawn") && (this.currentWeather === "clear" || this.currentWeather === "cloudy")) {
+          this.playDistantBird();
+          this.scheduleNextBird();
+        }
+      }, delay);
+    }
+
+    playDistantBird() {
+      if (!this.enabled || !this.ctx) return;
+      const notes = Math.random() < 0.5 ? [0, 0.14] : [0, 0.13, 0.28];
+      const baseFreq = 2100 + Math.random() * 750;
+      notes.forEach((offset, idx) => {
+        const now = this.ctx.currentTime + offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        const fStart = baseFreq * (idx % 2 === 0 ? 1 : 1.14);
+        osc.frequency.setValueAtTime(fStart, now);
+        osc.frequency.exponentialRampToValueAtTime(fStart * 1.24, now + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(fStart * 0.92, now + 0.11);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.011, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      });
     }
 
     setVolume(vol01) {
@@ -433,19 +480,27 @@
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(on ? Math.max(0.0001, this.volume * 1.15) : 0.0001, now, 0.18);
-      this.updateAmbience(this.currentWeather, this.windowOpen);
+      this.updateAmbience(this.currentWeather, this.windowOpen, this.timeOfDay);
     }
 
-    updateAmbience(weather, windowOpen) {
+    updateAmbience(weather, windowOpen, timeOfDay = this.timeOfDay) {
       this.currentWeather = weather;
       this.windowOpen = windowOpen;
+      this.timeOfDay = timeOfDay;
       if (!this.ctx || !this.ambientFilter || !this.ambientGain) return;
 
       const now = this.ctx.currentTime;
       const isRainy = weather === "rain" || weather === "thunder";
-      const targetFreq = isRainy ? (windowOpen ? 2300 : 520) : (windowOpen ? 680 : 280);
+      const isSnow = weather === "snow";
+      const targetFreq = isRainy
+        ? (windowOpen ? 2300 : 520)
+        : isSnow
+        ? (windowOpen ? 440 : 210)
+        : (windowOpen ? 680 : 280);
       const targetVol = isRainy
         ? (weather === "thunder" ? (windowOpen ? 0.32 : 0.16) : (windowOpen ? 0.24 : 0.12))
+        : isSnow
+        ? (windowOpen ? 0.036 : 0.016)
         : (windowOpen ? 0.055 : 0.022);
 
       this.ambientFilter.frequency.setTargetAtTime(targetFreq, now, 0.35);
@@ -453,7 +508,7 @@
         this.breezeDepth.gain.setTargetAtTime(isRainy ? (windowOpen ? 160 : 55) : (windowOpen ? 95 : 35), now, 0.4);
       }
       this.ambientGain.gain.setTargetAtTime(this.enabled ? targetVol : 0.0001, now, 0.35);
-      this.syncDroplets();
+      this.syncAmbientEvents();
     }
 
     playRainTick() {
@@ -902,6 +957,9 @@
     soundToggleBtn: document.getElementById("sound-toggle-btn"),
     soundToggleLabel: document.getElementById("sound-toggle-label"),
     focusToggleBtn: document.getElementById("focus-toggle-btn"),
+    focusDock: document.getElementById("focus-dock"),
+    focusWindowBtn: document.getElementById("focus-window-btn"),
+    focusSoundBtn: document.getElementById("focus-sound-btn"),
     focusExitBtn: document.getElementById("focus-exit-btn"),
     drawerTopBtn: document.getElementById("drawer-top-btn"),
     drawerSillBtn: document.getElementById("drawer-sill-btn"),
@@ -942,6 +1000,7 @@
 
     mugBtn: document.getElementById("mug-btn"),
     mugSteam: document.getElementById("mug-steam"),
+    dailyCard: document.getElementById("daily-card"),
     dailyDateLabel: document.getElementById("daily-date-label"),
     dailyPromptText: document.getElementById("daily-prompt-text"),
 
@@ -1043,6 +1102,7 @@
     drawerTab: "notes", // 'notes' | 'weather'
     drawerFilter: "all",
     noteQuery: "",
+    dailyPromptOffset: 0,
     activeTime: "day",
     activeWeather: "clear",
   };
@@ -1257,15 +1317,19 @@
     dom.catSummonBtn.textContent = showCat ? "暂离窗台" : "叫回窗台";
     dom.catSummonBtn.classList.toggle("is-active", showCat);
 
-    // 顶栏按钮状态
+    // 顶栏与专注条按钮状态
     dom.windowToggleBtn.setAttribute("aria-pressed", String(state.prefs.windowOpen));
     dom.windowToggleLabel.textContent = state.prefs.windowOpen ? "关窗" : "开窗";
+    if (dom.focusWindowBtn) {
+      dom.focusWindowBtn.textContent = state.prefs.windowOpen ? "关窗" : "开窗";
+      dom.focusWindowBtn.classList.toggle("is-active", state.prefs.windowOpen);
+    }
     dom.curtainToggleBtn.setAttribute("aria-pressed", String(state.prefs.curtainClosed));
     dom.focusToggleBtn.setAttribute("aria-pressed", String(state.focusMode));
 
     // Canvas 天气与音频同步
     weatherCanvas.setScene(activeWeather, activeTime);
-    sound.updateAmbience(activeWeather, state.prefs.windowOpen);
+    sound.updateAmbience(activeWeather, state.prefs.windowOpen, activeTime);
 
     // 今日留意 & 天气面板
     updateDailyPrompt(localDate, activeWeather, activeTime);
@@ -1294,7 +1358,8 @@
     else if (weather === "cloudy" || weather === "fog") bucket = "cloudy";
 
     const pool = MINDFUL_PROMPTS[bucket].concat(MINDFUL_PROMPTS.general);
-    const idx = hashString(`${dateKey}:${bucket}`) % pool.length;
+    const baseIdx = hashString(`${dateKey}:${bucket}`) % pool.length;
+    const idx = (baseIdx + state.dailyPromptOffset) % pool.length;
     dom.dailyPromptText.textContent = pool[idx];
   }
 
@@ -1330,6 +1395,10 @@
     const controller = new AbortController();
     weatherAbortCtrl = controller;
     const timeout = setTimeout(() => controller.abort(), 7500);
+    if (dom.wxRefreshBtn) {
+      dom.wxRefreshBtn.disabled = true;
+      dom.wxRefreshBtn.textContent = "刷新中…";
+    }
 
     try {
       const res = await fetch(url, { signal: controller.signal });
@@ -1414,6 +1483,11 @@
       }
       applyScene();
       renderWeatherPanel();
+    } finally {
+      if (reqId === weatherReqSeq && dom.wxRefreshBtn) {
+        dom.wxRefreshBtn.disabled = false;
+        dom.wxRefreshBtn.textContent = "刷新";
+      }
     }
   }
 
@@ -1482,8 +1556,10 @@
           const tempLabel = Number.isFinite(h.temp) ? `${Math.round(h.temp)}°` : "--";
           const rainLabel = h.rainProb >= 15 ? `${h.rainProb}%` : "";
           const timeLabel = idx === 0 ? "现在" : h.time;
+          const tipText = `${timeLabel} · ${hm.label} ${tempLabel}${rainLabel ? ` · 降水概率 ${rainLabel}` : ""}`;
           return `
             <g>
+              <title>${escapeHtml(tipText)}</title>
               <text x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" class="wx-trend-temp">${tempLabel}</text>
               <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${idx === 0 ? 4.4 : 3.6}" class="wx-trend-dot${idx === 0 ? " is-now" : ""}" />
               <text x="${x.toFixed(1)}" y="122" class="wx-trend-icon">${hm.icon}</text>
@@ -1917,7 +1993,8 @@
     if (!filtered.length) {
       const empty = document.createElement("div");
       empty.className = "drawer-empty";
-      empty.textContent =
+      const msg = document.createElement("div");
+      msg.textContent =
         total === 0
           ? "抽屉还是空的。\n在窗台上写一句今天，折成纸飞机放出去吧。"
           : q
@@ -1925,6 +2002,23 @@
           : state.drawerFilter === "starred"
           ? "还没有标星收藏的纸条，点一下卡片上的 ☆ 就能收好。"
           : "这一类天气下还没有收进来的纸条。";
+      empty.appendChild(msg);
+      if (total > 0 && (q || state.drawerFilter !== "all")) {
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "chip-btn drawer-empty-reset";
+        resetBtn.textContent = "重置筛选";
+        resetBtn.addEventListener("click", () => {
+          state.noteQuery = "";
+          state.drawerFilter = "all";
+          dom.noteSearchInput.value = "";
+          dom.drawerFilters.querySelectorAll(".filter-chip").forEach((c) => {
+            c.classList.toggle("is-active", c.dataset.filter === "all");
+          });
+          renderDrawer();
+        });
+        empty.appendChild(resetBtn);
+      }
       dom.drawerList.appendChild(empty);
       return;
     }
@@ -1965,7 +2059,10 @@
     }
   }
 
+  let lastFocusBeforeDrawer = null;
+
   function openDrawer(tab = "notes") {
+    lastFocusBeforeDrawer = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closePopovers();
     dom.randomSpotlight.hidden = true;
     setDrawerTab(tab);
@@ -1974,14 +2071,20 @@
     dom.notesDrawer.setAttribute("aria-hidden", "false");
     dom.drawerTopBtn.setAttribute("aria-expanded", "true");
     dom.drawerSillBtn.setAttribute("aria-expanded", "true");
+    (tab === "notes" ? dom.tabNotes : dom.tabWeather).focus();
   }
 
   function closeDrawer() {
+    const wasOpen = dom.notesDrawer.classList.contains("is-open");
     dom.notesDrawer.classList.remove("is-open");
     dom.notesDrawer.setAttribute("aria-hidden", "true");
     dom.drawerBackdrop.hidden = true;
     dom.drawerTopBtn.setAttribute("aria-expanded", "false");
     dom.drawerSillBtn.setAttribute("aria-expanded", "false");
+    if (wasOpen && lastFocusBeforeDrawer && document.contains(lastFocusBeforeDrawer)) {
+      lastFocusBeforeDrawer.focus();
+    }
+    lastFocusBeforeDrawer = null;
   }
 
   function showRandomNote() {
@@ -2166,7 +2269,7 @@
     closePopovers();
     if (on) closeDrawer();
     dom.body.classList.toggle("is-focus", on);
-    dom.focusExitBtn.hidden = !on;
+    if (dom.focusDock) dom.focusDock.hidden = !on;
     dom.focusToggleBtn.setAttribute("aria-pressed", String(on));
     setTimeout(() => weatherCanvas.resize(), 120);
     if (on) showToast("只看窗外，按 Esc 回到窗台");
@@ -2177,6 +2280,10 @@
     sound.setEnabled(next);
     dom.soundToggleBtn.setAttribute("aria-pressed", String(next));
     dom.soundToggleLabel.textContent = next ? "声音开" : "静音";
+    if (dom.focusSoundBtn) {
+      dom.focusSoundBtn.textContent = next ? "声音开" : "静音";
+      dom.focusSoundBtn.classList.toggle("is-active", next);
+    }
     showToast(next ? "窗边环境音已开启" : "已静音");
   }
 
@@ -2231,8 +2338,23 @@
       }
     });
 
+    let citySearchTimer = null;
+    dom.citySearchInput.addEventListener("input", () => {
+      clearTimeout(citySearchTimer);
+      const q = dom.citySearchInput.value.trim();
+      if (!q) {
+        dom.citySearchStatus.textContent = "";
+        dom.cityResults.innerHTML = "";
+        return;
+      }
+      if (q.length >= 2) {
+        citySearchTimer = setTimeout(() => searchCities(q), 400);
+      }
+    });
+
     dom.citySearchForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      clearTimeout(citySearchTimer);
       searchCities(dom.citySearchInput.value);
     });
 
@@ -2318,7 +2440,28 @@
     dom.soundToggleBtn.addEventListener("click", toggleSound);
     dom.focusToggleBtn.addEventListener("click", () => setFocusMode(!state.focusMode));
     dom.focusExitBtn.addEventListener("click", () => setFocusMode(false));
+    if (dom.focusWindowBtn) {
+      dom.focusWindowBtn.addEventListener("click", () => setWindowOpen(!state.prefs.windowOpen));
+    }
+    if (dom.focusSoundBtn) {
+      dom.focusSoundBtn.addEventListener("click", toggleSound);
+    }
     dom.mugBtn.addEventListener("click", holdWarmTea);
+
+    // 今日留意：轻点柔和换一句
+    if (dom.dailyCard) {
+      let promptSwapTimer = null;
+      dom.dailyCard.addEventListener("click", () => {
+        state.dailyPromptOffset += 1;
+        dom.dailyPromptText.classList.add("is-swapping");
+        clearTimeout(promptSwapTimer);
+        promptSwapTimer = setTimeout(() => {
+          const offset = state.liveWeather.utcOffset ?? state.city.utcOffset ?? 28800;
+          updateDailyPrompt(getCityLocalDateObj(offset), state.activeWeather, state.activeTime);
+          dom.dailyPromptText.classList.remove("is-swapping");
+        }, 160);
+      });
+    }
 
     // 纸条输入与放飞
     dom.noteInput.addEventListener("input", updateNoteCounter);
@@ -2416,6 +2559,16 @@
     dom.drawerBackdrop.addEventListener("click", closeDrawer);
     dom.tabNotes.addEventListener("click", () => setDrawerTab("notes"));
     dom.tabWeather.addEventListener("click", () => setDrawerTab("weather"));
+    [dom.tabNotes, dom.tabWeather].forEach((tabEl) => {
+      tabEl.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          const nextTab = state.drawerTab === "notes" ? "weather" : "notes";
+          setDrawerTab(nextTab);
+          (nextTab === "notes" ? dom.tabNotes : dom.tabWeather).focus();
+        }
+      });
+    });
     dom.wxRefreshBtn.addEventListener("click", () => {
       fetchCityWeather(state.city, true);
       showToast("正在刷新天气预报…");
