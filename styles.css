@@ -43,6 +43,7 @@
   --roof-near: #3f5878;
   --tree-crown: #288557;
   --tree-crown-light: #3ca36e;
+  --bamboo-wall: #d6e4e8;
 
   --city-light-opacity: 0;
   --stars-opacity: 0;
@@ -95,6 +96,7 @@ body[data-time="dawn"] {
   --roof-near: #454469;
   --tree-crown: #2f6c66;
   --tree-crown-light: #448a7e;
+  --bamboo-wall: #d8d5e4;
   --city-light-opacity: 0.25;
   --stars-opacity: 0.22;
   --sun-opacity: 0.9;
@@ -123,6 +125,7 @@ body[data-time="day"] {
   --roof-near: #3f5878;
   --tree-crown: #288557;
   --tree-crown-light: #3ca36e;
+  --bamboo-wall: #d6e4e8;
   --city-light-opacity: 0;
   --stars-opacity: 0;
   --sun-opacity: 0.92;
@@ -151,6 +154,7 @@ body[data-time="dusk"] {
   --roof-near: #312947;
   --tree-crown: #254b4d;
   --tree-crown-light: #356361;
+  --bamboo-wall: #78697c;
   --city-light-opacity: 0.76;
   --stars-opacity: 0.34;
   --sun-opacity: 0.94;
@@ -188,6 +192,7 @@ body[data-time="night"] {
   --roof-near: #121e33;
   --tree-crown: #143635;
   --tree-crown-light: #1c4744;
+  --bamboo-wall: #24374a;
   --city-light-opacity: 0.98;
   --stars-opacity: 0.92;
   --sun-opacity: 0;
@@ -499,6 +504,71 @@ kbd {
   left: min(170px, calc(100vw - 356px));
 }
 
+#timer-toggle-btn.is-running {
+  background: rgba(30, 138, 120, 0.28);
+  border-color: rgba(30, 138, 120, 0.5);
+}
+
+.timer-popover {
+  left: auto;
+  right: 18px;
+  width: min(300px, calc(100vw - 36px));
+}
+
+.timer-stat-pill {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 138, 120, 0.12);
+  color: var(--accent);
+}
+
+.timer-display-wrap {
+  margin: 8px 0 12px;
+  text-align: center;
+}
+
+.timer-display {
+  font-family: var(--font-ui);
+  font-size: 2.35rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.timer-progress-track {
+  margin-top: 10px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(30, 44, 58, 0.1);
+  overflow: hidden;
+}
+
+.timer-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3da894, var(--accent));
+  transition: width 0.6s linear;
+}
+
+.timer-presets {
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer-actions .small-solid-btn {
+  flex: 1;
+}
+
 .popover-header {
   display: flex;
   align-items: center;
@@ -749,6 +819,20 @@ body.is-focus .windowsill-area {
   background: rgba(30, 138, 120, 0.45);
 }
 
+.focus-timer-badge {
+  padding: 0 10px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(30, 138, 120, 0.38);
+  color: #edf7f5;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
 .focus-exit-btn {
   background: rgba(255, 255, 255, 0.12);
 }
@@ -988,8 +1072,39 @@ body[data-scenery="city"] .scenery-city,
 body[data-scenery="hills"] .scenery-hills,
 body[data-scenery="sea"] .scenery-sea,
 body[data-scenery="rooftops"] .scenery-rooftops,
+body[data-scenery="bamboo"] .scenery-bamboo,
 body:not([data-scenery]) .scenery-city {
   opacity: 1;
+}
+
+.bamboo-sway-a {
+  transform-origin: 180px 260px;
+  animation: bambooSwayA 7.6s ease-in-out infinite;
+}
+
+.bamboo-sway-b {
+  transform-origin: 830px 260px;
+  animation: bambooSwayB 6.8s ease-in-out infinite;
+}
+
+body[data-window="open"] .bamboo-sway-a {
+  animation-duration: 4.8s;
+}
+
+body[data-window="open"] .bamboo-sway-b {
+  animation-duration: 4.3s;
+}
+
+@keyframes bambooSwayA {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(1.6deg); }
+  75% { transform: rotate(-0.9deg); }
+}
+
+@keyframes bambooSwayB {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-1.7deg); }
+  75% { transform: rotate(1.1deg); }
 }
 
 .skyline-far,
@@ -1411,7 +1526,41 @@ body[data-window="open"][data-curtain="open"] .curtain-right {
   grid-template-columns: minmax(190px, 0.95fr) minmax(270px, 1.25fr) minmax(190px, 0.95fr);
   align-items: end;
   gap: clamp(12px, 2.2vw, 28px);
+  overflow: visible;
   transition: background 1.2s var(--ease-soft);
+}
+
+/* 晴日斜照窗台的光斑 */
+.sill-sunbeam {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px 8px 0 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background:
+    linear-gradient(112deg, transparent 10%, rgba(255, 242, 198, 0.22) 24%, rgba(255, 236, 178, 0.08) 44%, transparent 56%),
+    linear-gradient(112deg, transparent 54%, rgba(255, 242, 198, 0.18) 66%, transparent 82%);
+  transition: opacity 1.4s var(--ease-soft);
+}
+
+body[data-weather="clear"][data-time="day"]:not([data-curtain="closed"]) .sill-sunbeam,
+body[data-weather="clear"][data-time="dawn"]:not([data-curtain="closed"]) .sill-sunbeam {
+  opacity: 1;
+}
+
+body[data-weather="clear"][data-time="dusk"]:not([data-curtain="closed"]) .sill-sunbeam {
+  opacity: 0.9;
+  background:
+    linear-gradient(112deg, transparent 12%, rgba(255, 190, 128, 0.24) 28%, rgba(255, 172, 108, 0.08) 46%, transparent 58%),
+    linear-gradient(112deg, transparent 56%, rgba(255, 190, 128, 0.18) 68%, transparent 84%);
+}
+
+.sill-left-cluster,
+.note-station,
+.sill-right-cluster {
+  position: relative;
+  z-index: 2;
 }
 
 .wood-apron {
@@ -1426,10 +1575,21 @@ body[data-window="open"][data-curtain="open"] .curtain-right {
 }
 
 .shortcut-hint {
+  justify-self: start;
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  border-radius: 6px;
   font-family: var(--font-ui);
   font-size: 0.71rem;
-  color: rgba(226, 234, 240, 0.56);
+  color: rgba(226, 234, 240, 0.62);
   white-space: nowrap;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.shortcut-hint:hover {
+  color: rgba(246, 250, 252, 0.95);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .brass-pull {
@@ -2133,8 +2293,32 @@ body[data-window="open"] .cat-head {
   flex-direction: column;
 }
 
+.drawer-stats-bar {
+  padding: 10px 18px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drawer-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(30, 44, 58, 0.06);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.drawer-stat-chip strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .drawer-search-wrap {
-  padding: 12px 18px 4px;
+  padding: 10px 18px 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2242,6 +2426,33 @@ body[data-window="open"] .cat-head {
   line-height: 1.72;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.note-edit-area {
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: #f9fcfd;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  resize: vertical;
+  outline: none;
+}
+
+.note-edit-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.note-edit-actions .small-solid-btn {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 0.76rem;
 }
 
 .saved-note-meta {
@@ -2767,8 +2978,84 @@ body[data-time="night"]:not([data-lamp="off"]) .note-paper {
     0 1px 0 rgba(255, 244, 220, 0.5) inset;
 }
 
+/* ==================== 快捷键速查弹层 ==================== */
+
+.shortcuts-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 90;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  padding: 18px 20px 16px;
+  border-radius: 16px;
+  background: rgba(246, 250, 252, 0.97);
+  color: var(--ink);
+  border: 1px solid rgba(24, 62, 82, 0.14);
+  box-shadow: 0 24px 60px rgba(10, 18, 28, 0.34);
+  backdrop-filter: blur(14px);
+  font-family: var(--font-ui);
+}
+
+.shortcuts-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.shortcuts-modal-header h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 500;
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(30, 44, 58, 0.045);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.shortcut-row kbd {
+  background: #ffffff;
+  color: var(--ink);
+  border-color: rgba(30, 44, 58, 0.18);
+  box-shadow: 0 1px 0 rgba(30, 44, 58, 0.08);
+  padding: 2px 7px;
+  font-size: 0.72rem;
+}
+
+.shortcuts-modal-foot {
+  margin: 14px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 body[data-time="night"] .popover,
-body[data-time="night"] .plant-tooltip {
+body[data-time="night"] .plant-tooltip,
+body[data-time="night"] .shortcuts-modal {
   background: rgba(235, 239, 244, 0.95);
   box-shadow: 0 18px 46px rgba(4, 8, 16, 0.46);
 }
@@ -2792,6 +3079,8 @@ body[data-time="night"] .notes-drawer {
   .shooting-star,
   .water-shimmer,
   .lighthouse-beam,
+  .bamboo-sway-a,
+  .bamboo-sway-b,
   .curtain,
   #plant-foliage,
   .steam-wisp {
