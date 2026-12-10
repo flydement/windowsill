@@ -339,6 +339,7 @@
       this.ambientGain = null;
       this.fireplaceGain = null;
       this.streamGain = null;
+      this.cafeGain = null;
       this.breezeLfo = null;
       this.breezeDepth = null;
       this.noiseSource = null;
@@ -346,6 +347,8 @@
       this.birdTimer = null;
       this.crackleTimer = null;
       this.windchimeTimer = null;
+      this.cafeClinkTimer = null;
+      this.nightbugsTimer = null;
       this.currentWeather = "clear";
       this.timeOfDay = "day";
       this.windowOpen = false;
@@ -432,6 +435,17 @@
       streamFilter.connect(this.streamGain);
       this.streamGain.connect(this.masterGain);
 
+      // 可叠加声景 3：远巷咖啡馆柔和环境底噪
+      const cafeFilter = this.ctx.createBiquadFilter();
+      cafeFilter.type = "bandpass";
+      cafeFilter.frequency.value = 390;
+      cafeFilter.Q.value = 0.65;
+      this.cafeGain = this.ctx.createGain();
+      this.cafeGain.gain.value = 0.0001;
+      this.noiseSource.connect(cafeFilter);
+      cafeFilter.connect(this.cafeGain);
+      this.cafeGain.connect(this.masterGain);
+
       this.noiseSource.start();
     }
 
@@ -452,6 +466,10 @@
         const streamVol = this.enabled && this.layers.has("stream") ? (this.windowOpen ? 0.12 : 0.06) : 0.0001;
         this.streamGain.gain.setTargetAtTime(streamVol, now, 0.35);
       }
+      if (this.cafeGain) {
+        const cafeVol = this.enabled && this.layers.has("cafe") ? 0.11 : 0.0001;
+        this.cafeGain.gain.setTargetAtTime(cafeVol, now, 0.35);
+      }
     }
 
     setHidden(hidden) {
@@ -468,6 +486,10 @@
       this.crackleTimer = null;
       clearTimeout(this.windchimeTimer);
       this.windchimeTimer = null;
+      clearTimeout(this.cafeClinkTimer);
+      this.cafeClinkTimer = null;
+      clearTimeout(this.nightbugsTimer);
+      this.nightbugsTimer = null;
       if (!this.enabled || this.pageHidden) return;
 
       const isRainy = this.currentWeather === "rain" || this.currentWeather === "thunder";
@@ -488,6 +510,12 @@
       }
       if (this.layers.has("windchime")) {
         this.scheduleNextWindchime();
+      }
+      if (this.layers.has("cafe")) {
+        this.scheduleNextCafeClink();
+      }
+      if (this.layers.has("nightbugs")) {
+        this.scheduleNextNightbug();
       }
     }
 
@@ -564,6 +592,82 @@
         osc1.stop(now + 1.4);
         osc2.stop(now + 1.4);
       }
+    }
+
+    scheduleNextCafeClink() {
+      clearTimeout(this.cafeClinkTimer);
+      const delay = 3600 + Math.random() * 6400;
+      this.cafeClinkTimer = setTimeout(() => {
+        if (!this.enabled || this.pageHidden || !this.layers.has("cafe")) return;
+        this.playCafeClink();
+        this.scheduleNextCafeClink();
+      }, delay);
+    }
+
+    playCafeClink() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freq = 2200 + Math.random() * 900;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.08);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.014, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+
+    scheduleNextNightbug() {
+      clearTimeout(this.nightbugsTimer);
+      const delay = 1400 + Math.random() * 2800;
+      this.nightbugsTimer = setTimeout(() => {
+        if (!this.enabled || this.pageHidden || !this.layers.has("nightbugs")) return;
+        this.playNightbugChirp();
+        this.scheduleNextNightbug();
+      }, delay);
+    }
+
+    playNightbugChirp() {
+      if (!this.enabled || !this.ctx) return;
+      const pulses = 3 + Math.floor(Math.random() * 2);
+      const baseFreq = 3950 + Math.random() * 380;
+      const peak = this.windowOpen ? 0.012 : 0.006;
+      for (let i = 0; i < pulses; i++) {
+        const now = this.ctx.currentTime + i * 0.068;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.052);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.058);
+      }
+    }
+
+    playBreathCue(phase) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      const freq = phase === "inhale" ? 396 : phase === "hold" ? 440 : 330;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.022, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.6);
     }
 
     playBellChime() {
@@ -1205,6 +1309,7 @@
 
   const dom = {
     body: document.body,
+    themeColorMeta: document.getElementById("theme-color-meta"),
     cityBtn: document.getElementById("city-btn"),
     cityName: document.getElementById("city-name"),
     weatherBtn: document.getElementById("weather-btn"),
@@ -1223,12 +1328,21 @@
     timerToggleBtn: document.getElementById("timer-toggle-btn"),
     timerToggleLabel: document.getElementById("timer-toggle-label"),
     timerPopover: document.getElementById("timer-popover"),
+    timerModeFocus: document.getElementById("timer-mode-focus"),
+    timerModeBreath: document.getElementById("timer-mode-breath"),
+    timerFocusPane: document.getElementById("timer-focus-pane"),
+    timerBreathPane: document.getElementById("timer-breath-pane"),
     timerTodayStat: document.getElementById("timer-today-stat"),
     timerDisplay: document.getElementById("timer-display"),
     timerProgressFill: document.getElementById("timer-progress-fill"),
     timerPresets: document.getElementById("timer-presets"),
     timerStartBtn: document.getElementById("timer-start-btn"),
     timerResetBtn: document.getElementById("timer-reset-btn"),
+    breathOrb: document.getElementById("breath-orb"),
+    breathPhaseLabel: document.getElementById("breath-phase-label"),
+    breathRoundText: document.getElementById("breath-round-text"),
+    breathPresets: document.getElementById("breath-presets"),
+    breathToggleBtn: document.getElementById("breath-toggle-btn"),
     focusToggleBtn: document.getElementById("focus-toggle-btn"),
     focusDock: document.getElementById("focus-dock"),
     focusTimerBadge: document.getElementById("focus-timer-badge"),
@@ -1254,6 +1368,7 @@
     presetCities: document.getElementById("preset-cities"),
 
     previewPopover: document.getElementById("preview-popover"),
+    atmospherePresets: document.getElementById("atmosphere-presets"),
     soundLayersGrid: document.getElementById("sound-layers-grid"),
     resetLiveBtn: document.getElementById("reset-live-btn"),
     volumeSlider: document.getElementById("volume-slider"),
@@ -1279,11 +1394,13 @@
 
     mugBtn: document.getElementById("mug-btn"),
     mugSteam: document.getElementById("mug-steam"),
+    teaSurface: document.getElementById("tea-surface"),
     dailyCard: document.getElementById("daily-card"),
     dailyDateLabel: document.getElementById("daily-date-label"),
     dailyPromptText: document.getElementById("daily-prompt-text"),
 
     notePaper: document.getElementById("note-paper"),
+    noteMoodRow: document.getElementById("note-mood-row"),
     noteInput: document.getElementById("note-input"),
     noteCharCount: document.getElementById("note-char-count"),
     noteHint: document.getElementById("note-hint"),
@@ -1314,6 +1431,7 @@
     panelNotes: document.getElementById("panel-notes"),
     panelWeather: document.getElementById("panel-weather"),
     drawerStatsBar: document.getElementById("drawer-stats-bar"),
+    drawerHeatmap: document.getElementById("drawer-heatmap"),
     noteSearchInput: document.getElementById("note-search-input"),
     drawerSubtitle: document.getElementById("drawer-subtitle"),
     drawerList: document.getElementById("drawer-list"),
@@ -1382,17 +1500,27 @@
       lastWatered: null,
     },
     notes: loadJSON(STORAGE_KEYS.notes, []),
+    selectedMood: "",
+    teaIndex: 0,
     editingNoteId: null,
     focusStats:
       savedFocusStats && savedFocusStats.date === todayFocusKey
         ? { date: todayFocusKey, minutes: Number(savedFocusStats.minutes) || 0, sessions: Number(savedFocusStats.sessions) || 0 }
         : { date: todayFocusKey, minutes: 0, sessions: 0 },
+    timerMode: "focus",
     timer: {
       presetMins: 25,
       totalSec: 25 * 60,
       remainingSec: 25 * 60,
       running: false,
       intervalId: null,
+    },
+    breath: {
+      rounds: 3,
+      currentRound: 0,
+      running: false,
+      phase: "idle",
+      timeoutId: null,
     },
     drawerTab: "notes", // 'notes' | 'weather'
     drawerFilter: "all",
@@ -1490,25 +1618,35 @@
     sea: "海港",
     rooftops: "屋檐",
     bamboo: "竹院",
+    cabin: "雪原",
   };
-  const SCENERY_ORDER = ["city", "hills", "sea", "rooftops", "bamboo"];
+  const SCENERY_ORDER = ["city", "hills", "sea", "rooftops", "bamboo", "cabin"];
+
+  const THEME_COLORS = {
+    dawn: "#cad8ee",
+    day: "#cfe6ee",
+    dusk: "#263654",
+    night: "#142136",
+  };
 
   function resolveScenery() {
     if (state.prefs.scenery && state.prefs.scenery !== "auto") {
       return state.prefs.scenery;
     }
     const name = state.city.name || "";
+    const cabinCities = ["雷克雅未克", "哈尔滨", "札幌", "奥斯陆", "赫尔辛基", "班夫", "特罗姆瑟"];
     const bambooCities = ["京都", "苏州", "杭州", "成都", "桂林", "奈良"];
-    const seaCities = ["深圳", "台北", "三亚", "香港", "厦门", "青岛", "大连", "雷克雅未克", "悉尼", "旧金山", "温哥华"];
+    const seaCities = ["深圳", "台北", "三亚", "香港", "厦门", "青岛", "大连", "悉尼", "旧金山", "温哥华"];
     const hillCities = ["大理", "拉萨", "昆明", "苏黎世", "日内瓦"];
     const roofCities = ["北京", "西安", "南京", "巴黎", "罗马", "布拉格"];
     const metroCities = ["上海", "东京", "伦敦", "纽约", "首尔", "新加坡", "广州"];
+    if (cabinCities.includes(name)) return "cabin";
     if (bambooCities.includes(name)) return "bamboo";
     if (seaCities.includes(name)) return "sea";
     if (hillCities.includes(name)) return "hills";
     if (roofCities.includes(name)) return "rooftops";
     if (metroCities.includes(name)) return "city";
-    const list = ["city", "hills", "sea", "rooftops", "bamboo"];
+    const list = ["city", "hills", "sea", "rooftops", "bamboo", "cabin"];
     return list[hashString(name) % list.length];
   }
 
@@ -1532,6 +1670,7 @@
     const activeWeather =
       state.preview.active && state.preview.weather ? state.preview.weather : state.liveWeather.weather;
     const activeScenery = resolveScenery();
+    const hasAurora = activeScenery === "cabin" || Math.abs(Number(state.city.lat) || 0) >= 58;
 
     state.activeTime = activeTime;
     state.activeWeather = activeWeather;
@@ -1539,9 +1678,13 @@
     dom.body.dataset.time = activeTime;
     dom.body.dataset.weather = activeWeather;
     dom.body.dataset.scenery = activeScenery;
+    dom.body.dataset.aurora = hasAurora ? "on" : "off";
     dom.body.dataset.window = state.prefs.windowOpen ? "open" : "closed";
     dom.body.dataset.curtain = state.prefs.curtainClosed ? "closed" : "open";
     dom.body.dataset.lamp = state.prefs.lampMode;
+    if (dom.themeColorMeta && THEME_COLORS[activeTime]) {
+      dom.themeColorMeta.setAttribute("content", THEME_COLORS[activeTime]);
+    }
 
     // 顶栏信息与页面标题
     dom.cityName.textContent = state.city.name;
@@ -2223,6 +2366,7 @@
     const entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       text,
+      mood: state.selectedMood || "",
       starred: false,
       createdAt: new Date().toISOString(),
       dateLabel: `${localDate.getUTCFullYear()}.${pad2(localDate.getUTCMonth() + 1)}.${pad2(localDate.getUTCDate())} ${formatLocalClock(localDate)}`,
@@ -2239,6 +2383,13 @@
     }
     saveJSON(STORAGE_KEYS.notes, state.notes);
     saveDraft("");
+    state.selectedMood = "";
+    if (dom.noteMoodRow) {
+      dom.noteMoodRow.querySelectorAll(".mood-pill").forEach((b) => {
+        b.classList.remove("is-active");
+        b.setAttribute("aria-pressed", "false");
+      });
+    }
 
     dom.flyBtn.disabled = true;
     setTimeout(() => {
@@ -2293,6 +2444,36 @@
       <span class="drawer-stat-chip">收藏 <strong>${starred}</strong></span>
       <span class="drawer-stat-chip">浇水 <strong>${watered} 天</strong></span>
       <span class="drawer-stat-chip">今日专注 <strong>${focusMins} 分</strong></span>
+    `;
+    renderDrawerHeatmap();
+  }
+
+  function renderDrawerHeatmap() {
+    if (!dom.drawerHeatmap) return;
+    const counts = {};
+    state.notes.forEach((n) => {
+      const day = typeof n.createdAt === "string" ? n.createdAt.slice(0, 10) : "";
+      if (day) counts[day] = (counts[day] || 0) + 1;
+    });
+    (state.plant.wateredDays || []).forEach((d) => {
+      counts[d] = (counts[d] || 0) + 1;
+    });
+    const now = new Date();
+    const todayKey = getTodayLocalKey();
+    let activeDays = 0;
+    let cells = "";
+    for (let i = 27; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const key = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const c = counts[key] || 0;
+      if (c > 0) activeDays += 1;
+      const lvl = c === 0 ? 0 : c === 1 ? 1 : c === 2 ? 2 : 3;
+      const tip = `${key}${c > 0 ? ` · ${c} 次窗台记录` : " · 静静路过"}`;
+      cells += `<span class="heatmap-cell${key === todayKey ? " is-today" : ""}" data-level="${lvl}" title="${escapeHtml(tip)}"></span>`;
+    }
+    dom.drawerHeatmap.innerHTML = `
+      <span>近 28 天足迹（活跃 ${activeDays} 天）</span>
+      <div class="heatmap-grid" role="img" aria-label="近28天窗台活跃热力图">${cells}</div>
     `;
   }
 
@@ -2365,6 +2546,22 @@
       ctx.fillText(ln, 120, startY);
       startY += lineHeight;
     });
+
+    // 心境朱砂印章（如有）
+    if (note.mood) {
+      const sx = w - 186;
+      const sy = h - 284;
+      ctx.strokeStyle = "#b84233";
+      ctx.fillStyle = "rgba(184, 66, 51, 0.1)";
+      ctx.lineWidth = 3;
+      ctx.fillRect(sx, sy, 64, 64);
+      ctx.strokeRect(sx, sy, 64, 64);
+      ctx.fillStyle = "#b84233";
+      ctx.font = '600 34px "Songti SC", "Noto Serif SC", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.fillText(note.mood, sx + 32, sy + 44);
+      ctx.textAlign = "left";
+    }
 
     // 底部分割线与落款
     ctx.strokeStyle = note.weather === "thunder" ? "rgba(241,236,226,0.22)" : "rgba(45,106,98,0.2)";
@@ -2453,8 +2650,9 @@
           </div>
         `;
       } else {
+        const moodBadge = note.mood ? `<span class="saved-note-mood-seal">${escapeHtml(note.mood)}</span>` : "";
         card.innerHTML = `
-          <p class="saved-note-text">${escapeHtml(note.text)}</p>
+          <p class="saved-note-text">${moodBadge}${escapeHtml(note.text)}</p>
           <div class="saved-note-meta">
             <span>${escapeHtml(note.dateLabel)} · ${escapeHtml(note.city || "")} · ${escapeHtml(note.weatherIcon || "")} ${escapeHtml(note.weatherLabel || "")}${tempPart}</span>
             <div class="note-card-actions">
@@ -2716,12 +2914,24 @@
     showToast(next ? "窗边环境音已开启" : "已静音");
   }
 
+  const TEA_TYPES = [
+    { name: "暖乌龙", color: "#8b4e2b", toast: "捧起一杯暖乌龙，暖一暖手" },
+    { name: "清绿茶", color: "#8ea868", toast: "换了一杯清绿茶，茶气微甘" },
+    { name: "红糖姜茶", color: "#b5622c", toast: "泡了一杯红糖姜茶，驱散寒意" },
+  ];
+
   let teaTimer = null;
   function holdWarmTea() {
+    const wasWarm = Date.now() < state.teaWarmUntil;
+    if (wasWarm) {
+      state.teaIndex = (state.teaIndex + 1) % TEA_TYPES.length;
+    }
+    const tea = TEA_TYPES[state.teaIndex];
+    if (dom.teaSurface) dom.teaSurface.setAttribute("fill", tea.color);
     state.teaWarmUntil = Date.now() + 10000;
     sound.playTeaCup();
     applyScene();
-    showToast("捧起热茶，暖一暖手");
+    showToast(tea.toast);
     clearTimeout(teaTimer);
     teaTimer = setTimeout(() => applyScene(), 10200);
   }
@@ -2853,6 +3063,78 @@
     syncTimerUI();
   }
 
+  /* ==================== 一分钟呼吸静心（4-4-6） ==================== */
+
+  function setTimerMode(mode) {
+    state.timerMode = mode === "breath" ? "breath" : "focus";
+    const isFocus = state.timerMode === "focus";
+    if (dom.timerModeFocus) {
+      dom.timerModeFocus.classList.toggle("is-active", isFocus);
+      dom.timerModeFocus.setAttribute("aria-selected", String(isFocus));
+    }
+    if (dom.timerModeBreath) {
+      dom.timerModeBreath.classList.toggle("is-active", !isFocus);
+      dom.timerModeBreath.setAttribute("aria-selected", String(!isFocus));
+    }
+    if (dom.timerFocusPane) dom.timerFocusPane.hidden = !isFocus;
+    if (dom.timerBreathPane) dom.timerBreathPane.hidden = isFocus;
+  }
+
+  function stopBreath(silent = false) {
+    clearTimeout(state.breath.timeoutId);
+    state.breath.timeoutId = null;
+    state.breath.running = false;
+    state.breath.phase = "idle";
+    state.breath.currentRound = 0;
+    if (dom.breathOrb) dom.breathOrb.dataset.phase = "idle";
+    if (dom.breathPhaseLabel) dom.breathPhaseLabel.textContent = "4-4-6 静心";
+    if (dom.breathRoundText) dom.breathRoundText.textContent = "吸气 4 秒 · 屏息 4 秒 · 呼气 6 秒";
+    if (dom.breathToggleBtn) dom.breathToggleBtn.textContent = "开始呼吸";
+    if (!silent) showToast("已结束呼吸练习");
+  }
+
+  function runBreathStep(phaseIdx) {
+    if (!state.breath.running) return;
+    const steps = [
+      { key: "inhale", label: "慢慢吸气", ms: 4000 },
+      { key: "hold", label: "轻轻屏息", ms: 4000 },
+      { key: "exhale", label: "缓缓呼气", ms: 6000 },
+    ];
+    const step = steps[phaseIdx];
+    state.breath.phase = step.key;
+    if (dom.breathOrb) dom.breathOrb.dataset.phase = step.key;
+    if (dom.breathPhaseLabel) dom.breathPhaseLabel.textContent = step.label;
+    if (dom.breathRoundText) {
+      dom.breathRoundText.textContent = `第 ${state.breath.currentRound} / ${state.breath.rounds} 轮 · ${step.label} ${step.ms / 1000} 秒`;
+    }
+    sound.playBreathCue(step.key);
+    state.breath.timeoutId = setTimeout(() => {
+      if (!state.breath.running) return;
+      if (phaseIdx < steps.length - 1) {
+        runBreathStep(phaseIdx + 1);
+      } else if (state.breath.currentRound < state.breath.rounds) {
+        state.breath.currentRound += 1;
+        runBreathStep(0);
+      } else {
+        sound.playBellChime();
+        const doneRounds = state.breath.rounds;
+        stopBreath(true);
+        showToast(`完成 ${doneRounds} 轮呼吸静心，此刻更松弛了`, { duration: 3600 });
+      }
+    }, step.ms);
+  }
+
+  function toggleBreath() {
+    if (state.breath.running) {
+      stopBreath(false);
+      return;
+    }
+    state.breath.running = true;
+    state.breath.currentRound = 1;
+    if (dom.breathToggleBtn) dom.breathToggleBtn.textContent = "停止呼吸";
+    runBreathStep(0);
+  }
+
   /* ==================== 快捷键速查弹层 ==================== */
 
   function openShortcutsModal() {
@@ -2934,6 +3216,31 @@
       const current = resolveScenery();
       const next = SCENERY_ORDER[(SCENERY_ORDER.indexOf(current) + 1) % SCENERY_ORDER.length];
       setScenery(next);
+    }
+
+    const ATMOSPHERE_PRESETS = {
+      "rainy-study": { label: "雨夜读书", time: "night", weather: "rain", scenery: "rooftops", lamp: "on", layers: ["fireplace"] },
+      "morning-bamboo": { label: "清晨竹院", time: "dawn", weather: "clear", scenery: "bamboo", lamp: "off", layers: ["windchime", "stream"] },
+      "snow-cabin": { label: "雪夜暖炉", time: "night", weather: "snow", scenery: "cabin", lamp: "on", layers: ["fireplace"] },
+      "dusk-harbor": { label: "海港黄昏", time: "dusk", weather: "clear", scenery: "sea", lamp: "dim", layers: ["cafe"] },
+    };
+
+    if (dom.atmospherePresets) {
+      dom.atmospherePresets.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-atmosphere]");
+        if (!btn) return;
+        const preset = ATMOSPHERE_PRESETS[btn.dataset.atmosphere];
+        if (!preset) return;
+        state.preview = { active: true, time: preset.time, weather: preset.weather };
+        state.prefs.scenery = preset.scenery;
+        state.prefs.lampMode = preset.lamp;
+        state.prefs.soundLayers = [...preset.layers];
+        saveJSON(STORAGE_KEYS.prefs, state.prefs);
+        sound.setLayers(state.prefs.soundLayers);
+        syncSoundLayerChips();
+        applyScene();
+        showToast(`已切换至「${preset.label}」氛围`);
+      });
     }
 
     dom.previewPopover.addEventListener("click", (e) => {
@@ -3178,7 +3485,22 @@
       });
     }
 
-    // 专注计时器浮层
+    // 纸条心境印记
+    if (dom.noteMoodRow) {
+      dom.noteMoodRow.addEventListener("click", (e) => {
+        const btn = e.target.closest(".mood-pill");
+        if (!btn) return;
+        const val = btn.dataset.mood || "";
+        state.selectedMood = state.selectedMood === val ? "" : val;
+        dom.noteMoodRow.querySelectorAll(".mood-pill").forEach((b) => {
+          const on = b.dataset.mood === state.selectedMood;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      });
+    }
+
+    // 专注计时器与呼吸静心浮层
     if (dom.timerToggleBtn && dom.timerPopover) {
       dom.timerToggleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -3191,6 +3513,8 @@
         }
       });
     }
+    if (dom.timerModeFocus) dom.timerModeFocus.addEventListener("click", () => setTimerMode("focus"));
+    if (dom.timerModeBreath) dom.timerModeBreath.addEventListener("click", () => setTimerMode("breath"));
     if (dom.timerPresets) {
       dom.timerPresets.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-mins]");
@@ -3200,6 +3524,35 @@
     }
     if (dom.timerStartBtn) dom.timerStartBtn.addEventListener("click", toggleTimer);
     if (dom.timerResetBtn) dom.timerResetBtn.addEventListener("click", resetTimer);
+    if (dom.breathPresets) {
+      dom.breathPresets.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-rounds]");
+        if (!btn) return;
+        if (state.breath.running) stopBreath(true);
+        state.breath.rounds = Number(btn.dataset.rounds) || 3;
+        dom.breathPresets.querySelectorAll("[data-rounds]").forEach((b) => {
+          b.classList.toggle("is-active", b === btn);
+        });
+      });
+    }
+    if (dom.breathToggleBtn) dom.breathToggleBtn.addEventListener("click", toggleBreath);
+
+    // 桌面端窗外微距视差
+    const aperture = document.getElementById("window-aperture");
+    if (aperture && window.matchMedia && window.matchMedia("(hover: hover)").matches) {
+      aperture.addEventListener("mousemove", (e) => {
+        if (prefersReducedMotion()) return;
+        const rect = aperture.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        dom.body.style.setProperty("--px", `${(-nx * 14).toFixed(1)}px`);
+        dom.body.style.setProperty("--py", `${(-ny * 8).toFixed(1)}px`);
+      });
+      aperture.addEventListener("mouseleave", () => {
+        dom.body.style.setProperty("--px", "0px");
+        dom.body.style.setProperty("--py", "0px");
+      });
+    }
 
     // 快捷键速查表
     if (dom.shortcutHelpBtn) dom.shortcutHelpBtn.addEventListener("click", openShortcutsModal);
@@ -3332,7 +3685,15 @@
       } else if (key === "t") {
         e.preventDefault();
         if (state.focusMode) setFocusMode(false);
+        setTimerMode("focus");
         if (dom.timerToggleBtn) dom.timerToggleBtn.click();
+      } else if (key === "b") {
+        e.preventDefault();
+        if (state.focusMode) setFocusMode(false);
+        setTimerMode("breath");
+        if (dom.timerPopover && dom.timerPopover.hidden && dom.timerToggleBtn) {
+          dom.timerToggleBtn.click();
+        }
       } else if (key === "v") {
         e.preventDefault();
         cycleScenery();

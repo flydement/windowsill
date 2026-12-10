@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1e8a78" />
+  <meta name="theme-color" id="theme-color-meta" content="#cfe6ee" />
   <title>窗台 — 打开就能待一会儿</title>
   <meta name="description" content="一个打开就能待一会儿的网页。窗外跟着你所在城市的真实时间与天气变化，窗台上留着你的纸条、热茶、小猫和一株记得你浇水的绿萝。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e8a78'/%3E%3Crect x='12' y='10' width='40' height='36' rx='3' fill='%234aa8eb'/%3E%3Ccircle cx='40' cy='21' r='6' fill='%23ffe082'/%3E%3Cline x1='32' y1='10' x2='32' y2='46' stroke='%23593319' stroke-width='3'/%3E%3Crect x='8' y='46' width='48' height='8' rx='2' fill='%23b56b3b'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261210" />
+  <link rel="stylesheet" href="styles.css?v=20261211" />
 </head>
 <body data-time="day" data-weather="clear" data-scenery="sea" data-window="closed" data-curtain="open" data-lamp="auto">
   <!-- 顶部极简工具栏 -->
@@ -89,6 +89,15 @@
       <button type="button" id="reset-live-btn" class="text-btn">回到此刻</button>
     </div>
     <div class="preview-group">
+      <div class="preset-label">一键氛围</div>
+      <div class="chip-grid atmosphere-presets" id="atmosphere-presets">
+        <button type="button" class="chip-btn" data-atmosphere="rainy-study">雨夜读书</button>
+        <button type="button" class="chip-btn" data-atmosphere="morning-bamboo">清晨竹院</button>
+        <button type="button" class="chip-btn" data-atmosphere="snow-cabin">雪夜暖炉</button>
+        <button type="button" class="chip-btn" data-atmosphere="dusk-harbor">海港黄昏</button>
+      </div>
+    </div>
+    <div class="preview-group">
       <div class="preset-label">时段</div>
       <div class="chip-grid" data-preview-group="time">
         <button type="button" class="chip-btn" data-val="dawn">黎明</button>
@@ -117,6 +126,7 @@
         <button type="button" class="chip-btn" data-val="sea">海港</button>
         <button type="button" class="chip-btn" data-val="rooftops">屋檐</button>
         <button type="button" class="chip-btn" data-val="bamboo">竹院</button>
+        <button type="button" class="chip-btn" data-val="cabin">雪原</button>
       </div>
     </div>
 
@@ -126,6 +136,8 @@
         <button type="button" class="chip-btn" data-sound-layer="fireplace" aria-pressed="false">暖炭微响</button>
         <button type="button" class="chip-btn" data-sound-layer="windchime" aria-pressed="false">窗边风铃</button>
         <button type="button" class="chip-btn" data-sound-layer="stream" aria-pressed="false">远处溪流</button>
+        <button type="button" class="chip-btn" data-sound-layer="cafe" aria-pressed="false">远巷咖啡</button>
+        <button type="button" class="chip-btn" data-sound-layer="nightbugs" aria-pressed="false">夏夜虫鸣</button>
       </div>
     </div>
 
@@ -145,25 +157,48 @@
     </div>
   </div>
 
-  <!-- 窗边计时器浮层 -->
-  <div id="timer-popover" class="popover timer-popover" role="dialog" aria-label="窗边专注计时" hidden>
+  <!-- 窗边计时器与呼吸静心浮层 -->
+  <div id="timer-popover" class="popover timer-popover" role="dialog" aria-label="窗边专注与呼吸" hidden>
     <div class="popover-header">
-      <span class="popover-title">窗边静坐计时</span>
-      <span class="timer-today-stat" id="timer-today-stat">今日 0 分钟</span>
+      <div class="timer-mode-tabs" role="tablist" aria-label="计时模式">
+        <button type="button" role="tab" id="timer-mode-focus" class="timer-mode-tab is-active" aria-selected="true">专注计时</button>
+        <button type="button" role="tab" id="timer-mode-breath" class="timer-mode-tab" aria-selected="false">呼吸静心</button>
+      </div>
+      <span class="timer-stat-pill" id="timer-today-stat">今日 0 分钟</span>
     </div>
-    <div class="timer-display-wrap">
-      <div class="timer-display" id="timer-display">25:00</div>
-      <div class="timer-progress-track" aria-hidden="true"><div class="timer-progress-fill" id="timer-progress-fill"></div></div>
+
+    <div id="timer-focus-pane">
+      <div class="timer-display-wrap">
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-progress-track" aria-hidden="true"><div class="timer-progress-fill" id="timer-progress-fill"></div></div>
+      </div>
+      <div class="chip-grid timer-presets" id="timer-presets">
+        <button type="button" class="chip-btn" data-mins="15">15 分钟</button>
+        <button type="button" class="chip-btn is-active" data-mins="25">25 分钟</button>
+        <button type="button" class="chip-btn" data-mins="45">45 分钟</button>
+        <button type="button" class="chip-btn" data-mins="60">60 分钟</button>
+      </div>
+      <div class="timer-actions">
+        <button type="button" id="timer-start-btn" class="small-solid-btn">开始专注</button>
+        <button type="button" id="timer-reset-btn" class="chip-btn">重置</button>
+      </div>
     </div>
-    <div class="chip-grid timer-presets" id="timer-presets">
-      <button type="button" class="chip-btn" data-mins="15">15 分钟</button>
-      <button type="button" class="chip-btn is-active" data-mins="25">25 分钟</button>
-      <button type="button" class="chip-btn" data-mins="45">45 分钟</button>
-      <button type="button" class="chip-btn" data-mins="60">60 分钟</button>
-    </div>
-    <div class="timer-actions">
-      <button type="button" id="timer-start-btn" class="small-solid-btn">开始专注</button>
-      <button type="button" id="timer-reset-btn" class="chip-btn">重置</button>
+
+    <div id="timer-breath-pane" hidden>
+      <div class="breath-stage">
+        <div class="breath-orb" id="breath-orb" data-phase="idle">
+          <span class="breath-phase-label" id="breath-phase-label">4-4-6 静心</span>
+        </div>
+        <div class="breath-round-text" id="breath-round-text">吸气 4 秒 · 屏息 4 秒 · 呼气 6 秒</div>
+      </div>
+      <div class="chip-grid timer-presets" id="breath-presets">
+        <button type="button" class="chip-btn is-active" data-rounds="3">3 轮</button>
+        <button type="button" class="chip-btn" data-rounds="5">5 轮</button>
+        <button type="button" class="chip-btn" data-rounds="8">8 轮</button>
+      </div>
+      <div class="timer-actions">
+        <button type="button" id="breath-toggle-btn" class="small-solid-btn">开始呼吸</button>
+      </div>
     </div>
   </div>
 
@@ -184,10 +219,11 @@
             <span class="sun-orb"></span>
           </div>
 
-          <!-- 星空层 -->
+          <!-- 星空与极光微光层 -->
           <div class="stars-layer" id="stars-layer" aria-hidden="true">
             <span class="shooting-star" aria-hidden="true"></span>
           </div>
+          <div class="aurora-veil" id="aurora-veil" aria-hidden="true"></div>
 
           <!-- 月相层 -->
           <div class="moon-layer" id="moon-layer" aria-hidden="true" title="">
@@ -329,6 +365,37 @@
                 </g>
               </svg>
             </div>
+
+            <!-- 6. 雪原木屋与松林 -->
+            <div class="scenery-set scenery-cabin">
+              <svg class="skyline-far" viewBox="0 0 1200 260" preserveAspectRatio="none">
+                <path d="M0 260V178L165 96L310 158L495 78L670 148L860 92L1045 154L1200 108V260Z" fill="var(--cabin-mountain)"/>
+                <path d="M165 96L198 118L168 114L142 122Z M495 78L538 106L498 100L462 110Z M860 92L898 116L864 110L828 118Z" fill="rgba(242,249,255,0.58)"/>
+              </svg>
+              <svg class="skyline-near" viewBox="0 0 1200 240" preserveAspectRatio="none">
+                <path d="M0 240V182Q280 162 560 180T1200 174V240Z" fill="var(--cabin-snow)"/>
+                <!-- 远近针叶松林 -->
+                <g fill="var(--cabin-pine)">
+                  <path d="M112 188l22-56 22 56z M142 192l26-68 26 68z M184 190l18-48 18 48z M972 186l24-62 24 62z M1016 190l28-72 28 72z M1064 188l20-52 20 52z"/>
+                </g>
+                <!-- 烟囱袅袅轻烟 -->
+                <g class="cabin-smoke" fill="rgba(236, 244, 250, 0.45)">
+                  <circle cx="756" cy="112" r="6"/>
+                  <circle cx="766" cy="95" r="8"/>
+                  <circle cx="780" cy="78" r="10"/>
+                </g>
+                <!-- 雪原小木屋 -->
+                <rect x="748" y="122" width="12" height="24" rx="1" fill="var(--roof-near)"/>
+                <rect x="672" y="152" width="104" height="46" rx="2" fill="var(--cabin-wood)"/>
+                <path d="M660 156L724 116L788 156Z" fill="var(--roof-near)"/>
+                <path d="M662 154L724 116L786 154L776 158L724 126L672 158Z" fill="var(--cabin-snow)"/>
+                <g class="city-lights">
+                  <rect x="694" y="164" width="18" height="16" rx="1.5" fill="#ffe294"/>
+                  <rect x="734" y="164" width="18" height="16" rx="1.5" fill="#ffd67a"/>
+                  <ellipse cx="724" cy="178" rx="54" ry="24" fill="rgba(255, 212, 128, 0.2)"/>
+                </g>
+              </svg>
+            </div>
           </div>
 
           <!-- 雷雨闪光层 -->
@@ -403,7 +470,7 @@
                 <path d="M12 16h32v24c0 6.5-5.2 11.5-11.8 11.5h-8.4C17.2 51.5 12 46.5 12 40V16z" fill="#c7e6ec"/>
                 <path d="M12 16h32v4H12z" fill="#e2f4f7"/>
                 <ellipse cx="28" cy="16" rx="16" ry="3.2" fill="#9bcad4"/>
-                <ellipse cx="28" cy="16.4" rx="13.5" ry="2.2" fill="#8b4e2b"/>
+                <ellipse id="tea-surface" cx="28" cy="16.4" rx="13.5" ry="2.2" fill="#8b4e2b"/>
               </svg>
             </button>
 
@@ -422,6 +489,13 @@
             <div class="note-paper" id="note-paper">
               <div class="note-header">
                 <span class="note-label">写一句今天</span>
+                <div class="note-mood-row" id="note-mood-row" role="group" aria-label="心境印记（可选）">
+                  <button type="button" class="mood-pill" data-mood="静" aria-pressed="false" title="心境：静">静</button>
+                  <button type="button" class="mood-pill" data-mood="暖" aria-pressed="false" title="心境：暖">暖</button>
+                  <button type="button" class="mood-pill" data-mood="晴" aria-pressed="false" title="心境：晴">晴</button>
+                  <button type="button" class="mood-pill" data-mood="倦" aria-pressed="false" title="心境：倦">倦</button>
+                  <button type="button" class="mood-pill" data-mood="思" aria-pressed="false" title="心境：思">思</button>
+                </div>
                 <span class="note-char-count" id="note-char-count">0/180</span>
               </div>
               <textarea
@@ -558,6 +632,7 @@
     <!-- 纸条面板 -->
     <section id="panel-notes" class="drawer-panel" role="tabpanel" aria-labelledby="tab-notes">
       <div class="drawer-stats-bar" id="drawer-stats-bar" aria-label="窗台时光统计"></div>
+      <div class="drawer-heatmap-wrap" id="drawer-heatmap" aria-label="近28天窗台足迹"></div>
       <div class="drawer-search-wrap">
         <input type="search" id="note-search-input" class="drawer-search-input" placeholder="搜索句子、城市或天气…" autocomplete="off" aria-label="搜索纸条" />
         <span class="drawer-subtitle" id="drawer-subtitle">还没有飞出去的纸条</span>
@@ -626,6 +701,7 @@
       <div><dt><kbd>L</kbd></dt><dd>切换室内吊灯</dd></div>
       <div><dt><kbd>S</kbd></dt><dd>环境音开关</dd></div>
       <div><dt><kbd>T</kbd></dt><dd>窗边专注计时</dd></div>
+      <div><dt><kbd>B</kbd></dt><dd>一分钟呼吸静心</dd></div>
       <div><dt><kbd>F</kbd></dt><dd>只看窗外专注模式</dd></div>
       <div><dt><kbd>D</kbd></dt><dd>打开纸条抽屉</dd></div>
       <div><dt><kbd>W</kbd></dt><dd>查看天气预报</dd></div>
@@ -640,6 +716,6 @@
     <button type="button" id="toast-action" class="toast-action-btn" hidden></button>
   </div>
 
-  <script src="app.js?v=20261210"></script>
+  <script src="app.js?v=20261211"></script>
 </body>
 </html>
