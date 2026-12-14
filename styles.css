@@ -48,6 +48,9 @@
   --cabin-snow: #e8f3fa;
   --cabin-pine: #245c52;
   --cabin-wood: #6e452a;
+  --canal-wall: #dce4e8;
+  --canal-water: #4c7f99;
+  --canal-bridge: #9aa7b0;
   --px: 0px;
   --py: 0px;
 
@@ -107,6 +110,9 @@ body[data-time="dawn"] {
   --cabin-snow: #e9e4ec;
   --cabin-pine: #2a5359;
   --cabin-wood: #5e3c29;
+  --canal-wall: #dad5e2;
+  --canal-water: #556b8e;
+  --canal-bridge: #948ea0;
   --city-light-opacity: 0.25;
   --stars-opacity: 0.22;
   --sun-opacity: 0.9;
@@ -140,6 +146,9 @@ body[data-time="day"] {
   --cabin-snow: #e8f3fa;
   --cabin-pine: #245c52;
   --cabin-wood: #6e452a;
+  --canal-wall: #dce4e8;
+  --canal-water: #4c7f99;
+  --canal-bridge: #9aa7b0;
   --city-light-opacity: 0;
   --stars-opacity: 0;
   --sun-opacity: 0.92;
@@ -173,6 +182,9 @@ body[data-time="dusk"] {
   --cabin-snow: #8e7e94;
   --cabin-pine: #1f3c42;
   --cabin-wood: #472c1e;
+  --canal-wall: #7c6d7e;
+  --canal-water: #3a4668;
+  --canal-bridge: #605568;
   --city-light-opacity: 0.76;
   --stars-opacity: 0.34;
   --sun-opacity: 0.94;
@@ -215,6 +227,9 @@ body[data-time="night"] {
   --cabin-snow: #2c435e;
   --cabin-pine: #102a30;
   --cabin-wood: #332016;
+  --canal-wall: #25364a;
+  --canal-water: #12243b;
+  --canal-bridge: #1f3045;
   --city-light-opacity: 0.98;
   --stars-opacity: 0.92;
   --sun-opacity: 0;
@@ -658,7 +673,24 @@ kbd {
 
 .timer-presets {
   justify-content: center;
+  margin-bottom: 10px;
+}
+
+.timer-break-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin-bottom: 12px;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+}
+
+.timer-break-opt input {
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .timer-actions {
@@ -822,6 +854,37 @@ kbd {
   width: 100%;
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+.sound-mixer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(30, 44, 58, 0.1);
+}
+
+.layer-mixer-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.layer-mixer-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.layer-mixer-pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  font-size: 0.71rem;
 }
 
 .popover-inline-row {
@@ -1201,8 +1264,18 @@ body[data-scenery="sea"] .scenery-sea,
 body[data-scenery="rooftops"] .scenery-rooftops,
 body[data-scenery="bamboo"] .scenery-bamboo,
 body[data-scenery="cabin"] .scenery-cabin,
+body[data-scenery="canal"] .scenery-canal,
 body:not([data-scenery]) .scenery-city {
   opacity: 1;
+}
+
+.canal-boat {
+  animation: canalBoatGlide 24s ease-in-out infinite;
+}
+
+@keyframes canalBoatGlide {
+  0%, 100% { transform: translateX(0px) translateY(0px); }
+  50% { transform: translateX(52px) translateY(1.2px); }
 }
 
 .cabin-smoke {
@@ -1826,6 +1899,92 @@ body[data-weather="clear"][data-time="dusk"]:not([data-curtain="closed"]) .sill-
   0% { transform: translateY(4px) translateX(0) scaleY(0.8); opacity: 0; }
   35% { opacity: 0.74; }
   100% { transform: translateY(-22px) translateX(4px) scaleY(1.2); opacity: 0; }
+}
+
+.incense-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 58px;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.25s var(--ease);
+}
+
+.incense-wrap:hover {
+  transform: translateY(-2px);
+}
+
+.incense-svg {
+  width: 44px;
+  height: 58px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.34));
+}
+
+.incense-ember {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.incense-wrap.is-lit .incense-ember {
+  opacity: 1;
+  animation: emberPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes emberPulse {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+.incense-smoke {
+  position: absolute;
+  left: 50%;
+  bottom: 42px;
+  width: 28px;
+  height: 52px;
+  transform: translateX(-18%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease, transform 0.9s var(--ease);
+}
+
+.incense-wrap.is-lit .incense-smoke {
+  opacity: 1;
+}
+
+body[data-window="open"] .incense-wrap.is-lit .incense-smoke {
+  transform: translateX(4%) skewX(18deg);
+}
+
+.incense-wisp {
+  position: absolute;
+  bottom: 0;
+  left: 10px;
+  width: 2px;
+  height: 36px;
+  border-radius: 999px;
+  background: linear-gradient(to top, rgba(235, 241, 246, 0.48), rgba(235, 241, 246, 0.14) 55%, rgba(235, 241, 246, 0));
+  filter: blur(1.4px);
+  opacity: 0;
+}
+
+.incense-wrap.is-lit .incense-wisp {
+  animation: incenseCurl 4.8s ease-in-out infinite;
+}
+
+.incense-wisp.iw2 {
+  left: 13px;
+  height: 30px;
+  animation-delay: 2.2s;
+}
+
+@keyframes incenseCurl {
+  0% { transform: translateY(4px) translateX(0) scaleX(0.8); opacity: 0; }
+  25% { opacity: 0.68; }
+  60% { transform: translateY(-20px) translateX(6px) scaleX(1.5); opacity: 0.44; }
+  100% { transform: translateY(-44px) translateX(-4px) scaleX(2.1); opacity: 0; }
 }
 
 .daily-card {
@@ -2587,6 +2746,36 @@ body[data-window="open"] .cat-head {
   color: #f4f7f9;
 }
 
+.filter-chip.filter-mood {
+  min-width: 30px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.filter-chip.filter-mood.is-active {
+  background: #a14b3c;
+  border-color: #a14b3c;
+  color: #fdf6f2;
+}
+
+.notes-month-header {
+  margin: 8px 0 2px;
+  padding: 2px 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notes-month-header::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: rgba(30, 44, 58, 0.09);
+}
+
 .drawer-body {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -3040,7 +3229,8 @@ body[data-window="open"] .cat-head {
   .sill-left-cluster { grid-area: left; align-items: flex-end; }
   .sill-right-cluster { grid-area: right; }
 
-  .mug-wrap {
+  .mug-wrap,
+  .incense-wrap {
     display: none;
   }
 
@@ -3305,9 +3495,12 @@ body[data-time="night"] .notes-drawer {
   .bamboo-sway-b,
   .aurora-veil,
   .cabin-smoke,
+  .canal-boat,
   .curtain,
   #plant-foliage,
-  .steam-wisp {
+  .steam-wisp,
+  .incense-wisp,
+  .incense-ember {
     animation: none !important;
   }
 }

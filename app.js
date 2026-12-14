@@ -329,11 +329,19 @@
   /* ==================== Web Audio 合成引擎（零外部音频） ==================== */
 
   class SoundEngine {
-    constructor(initialVolume = 0.65, initialLayers = []) {
+    constructor(initialVolume = 0.65, initialLayers = [], initialLayerVolumes = {}) {
       this.ctx = null;
       this.enabled = false;
       this.volume = initialVolume;
       this.layers = new Set(Array.isArray(initialLayers) ? initialLayers : []);
+      this.layerVolumes = {
+        fireplace: 0.7,
+        windchime: 0.7,
+        stream: 0.7,
+        cafe: 0.7,
+        nightbugs: 0.7,
+        ...(initialLayerVolumes || {}),
+      };
       this.masterGain = null;
       this.ambientFilter = null;
       this.ambientGain = null;
@@ -455,19 +463,28 @@
       this.syncAmbientEvents();
     }
 
+    setLayerVolume(layer, vol01) {
+      this.layerVolumes[layer] = Math.max(0, Math.min(1, Number(vol01) || 0));
+      this.syncLayerGains();
+    }
+
     syncLayerGains() {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
       if (this.fireplaceGain) {
-        const fireVol = this.enabled && this.layers.has("fireplace") ? 0.15 : 0.0001;
+        const v = this.layerVolumes.fireplace ?? 0.7;
+        const fireVol = this.enabled && this.layers.has("fireplace") && v > 0.001 ? 0.21 * v : 0.0001;
         this.fireplaceGain.gain.setTargetAtTime(fireVol, now, 0.3);
       }
       if (this.streamGain) {
-        const streamVol = this.enabled && this.layers.has("stream") ? (this.windowOpen ? 0.12 : 0.06) : 0.0001;
+        const v = this.layerVolumes.stream ?? 0.7;
+        const base = this.windowOpen ? 0.17 : 0.085;
+        const streamVol = this.enabled && this.layers.has("stream") && v > 0.001 ? base * v : 0.0001;
         this.streamGain.gain.setTargetAtTime(streamVol, now, 0.35);
       }
       if (this.cafeGain) {
-        const cafeVol = this.enabled && this.layers.has("cafe") ? 0.11 : 0.0001;
+        const v = this.layerVolumes.cafe ?? 0.7;
+        const cafeVol = this.enabled && this.layers.has("cafe") && v > 0.001 ? 0.155 * v : 0.0001;
         this.cafeGain.gain.setTargetAtTime(cafeVol, now, 0.35);
       }
     }
@@ -531,6 +548,8 @@
 
     playFireCrackle() {
       if (!this.enabled || !this.ctx) return;
+      const lv = this.layerVolumes.fireplace ?? 0.7;
+      if (lv <= 0.001) return;
       const now = this.ctx.currentTime;
       const dur = 0.016 + Math.random() * 0.022;
       const buf = this.ctx.createBuffer(1, Math.max(1, Math.floor(this.ctx.sampleRate * dur)), this.ctx.sampleRate);
@@ -545,7 +564,7 @@
       filter.frequency.value = 1800 + Math.random() * 2400;
       filter.Q.value = 2.2;
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.015 + Math.random() * 0.024, now);
+      gain.gain.setValueAtTime((0.022 + Math.random() * 0.032) * lv, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       src.connect(filter);
       filter.connect(gain);
@@ -565,6 +584,8 @@
 
     playWindchime() {
       if (!this.enabled || !this.ctx) return;
+      const lv = this.layerVolumes.windchime ?? 0.7;
+      if (lv <= 0.001) return;
       const scale = [1046.5, 1174.66, 1318.5, 1567.98, 1760.0, 2093.0];
       const count = Math.random() < 0.45 ? 2 : 1;
       for (let c = 0; c < count; c++) {
@@ -577,7 +598,7 @@
         osc2.type = "sine";
         osc1.frequency.setValueAtTime(freq, now);
         osc2.frequency.setValueAtTime(freq * 2.756, now);
-        const peak = this.windowOpen ? 0.026 : 0.015;
+        const peak = (this.windowOpen ? 0.036 : 0.021) * lv;
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(peak, now + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
@@ -606,6 +627,8 @@
 
     playCafeClink() {
       if (!this.enabled || !this.ctx) return;
+      const lv = this.layerVolumes.cafe ?? 0.7;
+      if (lv <= 0.001) return;
       const now = this.ctx.currentTime;
       const freq = 2200 + Math.random() * 900;
       const osc = this.ctx.createOscillator();
@@ -614,7 +637,7 @@
       osc.frequency.setValueAtTime(freq, now);
       osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.08);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.014, now + 0.004);
+      gain.gain.linearRampToValueAtTime(0.02 * lv, now + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
       osc.connect(gain);
       gain.connect(this.masterGain);
@@ -634,9 +657,11 @@
 
     playNightbugChirp() {
       if (!this.enabled || !this.ctx) return;
+      const lv = this.layerVolumes.nightbugs ?? 0.7;
+      if (lv <= 0.001) return;
       const pulses = 3 + Math.floor(Math.random() * 2);
       const baseFreq = 3950 + Math.random() * 380;
-      const peak = this.windowOpen ? 0.012 : 0.006;
+      const peak = (this.windowOpen ? 0.017 : 0.0085) * lv;
       for (let i = 0; i < pulses; i++) {
         const now = this.ctx.currentTime + i * 0.068;
         const osc = this.ctx.createOscillator();
@@ -691,6 +716,35 @@
         osc.start(now + idx * 0.06);
         osc.stop(now + 2.45);
       });
+    }
+
+    playMatchStrike() {
+      this.init();
+      if (!this.ctx) return;
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      const now = this.ctx.currentTime;
+      const dur = 0.16;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const out = buf.getChannelData(0);
+      for (let i = 0; i < out.length; i++) {
+        const t = i / out.length;
+        const env = Math.sin(t * Math.PI) * Math.exp(-t * 2.2);
+        out[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(2200, now);
+      bp.frequency.exponentialRampToValueAtTime(980, now + dur);
+      bp.Q.value = 1.4;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(Math.max(0.24, this.volume) * 0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
     }
 
     scheduleNextBird() {
@@ -1336,6 +1390,7 @@
     timerDisplay: document.getElementById("timer-display"),
     timerProgressFill: document.getElementById("timer-progress-fill"),
     timerPresets: document.getElementById("timer-presets"),
+    timerAutoBreak: document.getElementById("timer-auto-break"),
     timerStartBtn: document.getElementById("timer-start-btn"),
     timerResetBtn: document.getElementById("timer-reset-btn"),
     breathOrb: document.getElementById("breath-orb"),
@@ -1370,6 +1425,7 @@
     previewPopover: document.getElementById("preview-popover"),
     atmospherePresets: document.getElementById("atmosphere-presets"),
     soundLayersGrid: document.getElementById("sound-layers-grid"),
+    soundMixerList: document.getElementById("sound-mixer-list"),
     resetLiveBtn: document.getElementById("reset-live-btn"),
     volumeSlider: document.getElementById("volume-slider"),
     volumeValue: document.getElementById("volume-value"),
@@ -1395,6 +1451,7 @@
     mugBtn: document.getElementById("mug-btn"),
     mugSteam: document.getElementById("mug-steam"),
     teaSurface: document.getElementById("tea-surface"),
+    incenseBtn: document.getElementById("incense-btn"),
     dailyCard: document.getElementById("daily-card"),
     dailyDateLabel: document.getElementById("daily-date-label"),
     dailyPromptText: document.getElementById("daily-prompt-text"),
@@ -1489,9 +1546,18 @@
       windowOpen: Boolean(savedPrefs.windowOpen),
       curtainClosed: Boolean(savedPrefs.curtainClosed),
       lampMode: savedPrefs.lampMode || "auto", // 'auto' | 'on' | 'dim' | 'off'
-      scenery: savedPrefs.scenery || "auto", // 'auto' | 'city' | 'hills' | 'sea' | 'rooftops' | 'bamboo'
+      scenery: savedPrefs.scenery || "auto", // 'auto' | 'city' | 'hills' | 'sea' | 'rooftops' | 'bamboo' | 'cabin' | 'canal'
       volume: typeof savedPrefs.volume === "number" ? savedPrefs.volume : 65,
       soundLayers: Array.isArray(savedPrefs.soundLayers) ? savedPrefs.soundLayers : [],
+      layerVolumes: {
+        fireplace: 70,
+        windchime: 70,
+        stream: 70,
+        cafe: 70,
+        nightbugs: 70,
+        ...(savedPrefs.layerVolumes || {}),
+      },
+      autoBreak: savedPrefs.autoBreak !== undefined ? Boolean(savedPrefs.autoBreak) : true,
     },
     plant: loadJSON(STORAGE_KEYS.plant, null) || {
       name: "小绿萝",
@@ -1502,6 +1568,11 @@
     notes: loadJSON(STORAGE_KEYS.notes, []),
     selectedMood: "",
     teaIndex: 0,
+    incense: {
+      lit: false,
+      scentIndex: 0,
+      timerId: null,
+    },
     editingNoteId: null,
     focusStats:
       savedFocusStats && savedFocusStats.date === todayFocusKey
@@ -1512,6 +1583,7 @@
       presetMins: 25,
       totalSec: 25 * 60,
       remainingSec: 25 * 60,
+      phase: "focus",
       running: false,
       intervalId: null,
     },
@@ -1532,7 +1604,11 @@
 
   saveJSON(STORAGE_KEYS.plant, state.plant);
 
-  const sound = new SoundEngine(state.prefs.volume / 100, state.prefs.soundLayers);
+  const initLayerVols01 = {};
+  Object.keys(state.prefs.layerVolumes).forEach((k) => {
+    initLayerVols01[k] = (Number(state.prefs.layerVolumes[k]) || 0) / 100;
+  });
+  const sound = new SoundEngine(state.prefs.volume / 100, state.prefs.soundLayers, initLayerVols01);
   const weatherCanvas = new WeatherCanvas(dom.weatherCanvas, triggerLightning);
 
   let toastTimer = null;
@@ -1619,8 +1695,9 @@
     rooftops: "屋檐",
     bamboo: "竹院",
     cabin: "雪原",
+    canal: "水乡",
   };
-  const SCENERY_ORDER = ["city", "hills", "sea", "rooftops", "bamboo", "cabin"];
+  const SCENERY_ORDER = ["city", "hills", "sea", "rooftops", "bamboo", "cabin", "canal"];
 
   const THEME_COLORS = {
     dawn: "#cad8ee",
@@ -1634,24 +1711,28 @@
       return state.prefs.scenery;
     }
     const name = state.city.name || "";
+    const canalCities = ["乌镇", "周庄", "绍兴", "嘉兴", "扬州", "无锡", "威尼斯", "阿姆斯特丹", "布鲁日"];
     const cabinCities = ["雷克雅未克", "哈尔滨", "札幌", "奥斯陆", "赫尔辛基", "班夫", "特罗姆瑟"];
     const bambooCities = ["京都", "苏州", "杭州", "成都", "桂林", "奈良"];
     const seaCities = ["深圳", "台北", "三亚", "香港", "厦门", "青岛", "大连", "悉尼", "旧金山", "温哥华"];
     const hillCities = ["大理", "拉萨", "昆明", "苏黎世", "日内瓦"];
     const roofCities = ["北京", "西安", "南京", "巴黎", "罗马", "布拉格"];
     const metroCities = ["上海", "东京", "伦敦", "纽约", "首尔", "新加坡", "广州"];
+    if (canalCities.includes(name)) return "canal";
     if (cabinCities.includes(name)) return "cabin";
     if (bambooCities.includes(name)) return "bamboo";
     if (seaCities.includes(name)) return "sea";
     if (hillCities.includes(name)) return "hills";
     if (roofCities.includes(name)) return "rooftops";
     if (metroCities.includes(name)) return "city";
-    const list = ["city", "hills", "sea", "rooftops", "bamboo", "cabin"];
+    const list = ["city", "hills", "sea", "rooftops", "bamboo", "cabin", "canal"];
     return list[hashString(name) % list.length];
   }
 
   function updateDocumentTitle() {
-    const prefix = state.timer.running ? `${formatTimerClock(state.timer.remainingSec)} · ` : "";
+    const prefix = state.timer.running
+      ? `${state.timer.phase === "break" ? "小憩 " : ""}${formatTimerClock(state.timer.remainingSec)} · `
+      : "";
     document.title = `${prefix}窗台 · ${state.city.name}`;
   }
 
@@ -2421,9 +2502,10 @@
     if (filter === "cloudy" && note.weather !== "cloudy" && note.weather !== "fog") return false;
     if (filter === "rain" && note.weather !== "rain" && note.weather !== "thunder") return false;
     if (filter === "snow" && note.weather !== "snow") return false;
+    if (filter.startsWith("mood:") && note.mood !== filter.slice(5)) return false;
 
     if (query) {
-      const hay = `${note.text} ${note.city || ""} ${note.weatherLabel || ""} ${note.dateLabel || ""}`.toLowerCase();
+      const hay = `${note.text} ${note.city || ""} ${note.weatherLabel || ""} ${note.dateLabel || ""} ${note.mood || ""}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -2615,6 +2697,8 @@
           ? "没有找到包含这个关键词的纸条。"
           : state.drawerFilter === "starred"
           ? "还没有标星收藏的纸条，点一下卡片上的 ☆ 就能收好。"
+          : state.drawerFilter.startsWith("mood:")
+          ? `还没有盖上「${state.drawerFilter.slice(5)}」印记的纸条。`
           : "这一类天气下还没有收进来的纸条。";
       empty.appendChild(msg);
       if (total > 0 && (q || state.drawerFilter !== "all")) {
@@ -2637,7 +2721,23 @@
       return;
     }
 
+    let lastMonthKey = "";
     filtered.forEach((note) => {
+      let monthKey = "";
+      if (typeof note.createdAt === "string" && /^\d{4}-\d{2}/.test(note.createdAt)) {
+        monthKey = `${note.createdAt.slice(0, 4)} 年 ${Number(note.createdAt.slice(5, 7))} 月`;
+      } else if (typeof note.dateLabel === "string") {
+        const m = note.dateLabel.match(/^(\d{4})\.(\d{2})/);
+        if (m) monthKey = `${m[1]} 年 ${Number(m[2])} 月`;
+      }
+      if (monthKey && monthKey !== lastMonthKey) {
+        lastMonthKey = monthKey;
+        const header = document.createElement("div");
+        header.className = "notes-month-header";
+        header.textContent = monthKey;
+        dom.drawerList.appendChild(header);
+      }
+
       const card = document.createElement("article");
       card.className = "saved-note-card";
       const tempPart = note.temp !== null && note.temp !== undefined ? ` ${note.temp}°` : "";
@@ -2959,6 +3059,38 @@
     });
   }
 
+  const LAYER_MIXER_LABELS = {
+    fireplace: "暖炭微响",
+    windchime: "窗边风铃",
+    stream: "远处溪流",
+    cafe: "远巷咖啡",
+    nightbugs: "夏夜虫鸣",
+  };
+
+  function renderSoundMixer() {
+    if (!dom.soundMixerList) return;
+    const active = state.prefs.soundLayers || [];
+    if (!active.length) {
+      dom.soundMixerList.hidden = true;
+      dom.soundMixerList.innerHTML = "";
+      return;
+    }
+    dom.soundMixerList.hidden = false;
+    dom.soundMixerList.innerHTML = active
+      .map((layer) => {
+        const label = LAYER_MIXER_LABELS[layer] || layer;
+        const val = Math.max(0, Math.min(100, Number(state.prefs.layerVolumes?.[layer] ?? 70)));
+        return `
+          <label class="layer-mixer-row">
+            <span>${escapeHtml(label)}</span>
+            <input type="range" class="layer-mixer-slider" min="0" max="100" value="${val}" data-mixer-layer="${escapeHtml(layer)}" aria-label="${escapeHtml(label)}音量" />
+            <span class="layer-mixer-pct">${val}%</span>
+          </label>
+        `;
+      })
+      .join("");
+  }
+
   function syncSoundLayerChips() {
     if (!dom.soundLayersGrid) return;
     const activeSet = new Set(state.prefs.soundLayers || []);
@@ -2967,6 +3099,50 @@
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", String(on));
     });
+    renderSoundMixer();
+  }
+
+  const INCENSE_SCENTS = ["白檀", "雪松", "桂花"];
+
+  function extinguishIncense(silent = false) {
+    clearTimeout(state.incense.timerId);
+    state.incense.timerId = null;
+    state.incense.lit = false;
+    state.incense.scentIndex = 0;
+    if (dom.incenseBtn) {
+      dom.incenseBtn.classList.remove("is-lit");
+      dom.incenseBtn.setAttribute("aria-pressed", "false");
+      dom.incenseBtn.title = "点一炷线香（I）";
+    }
+    if (!silent) showToast("轻熄了窗台线香");
+  }
+
+  function toggleIncense() {
+    if (!dom.incenseBtn) return;
+    if (!state.incense.lit) {
+      state.incense.lit = true;
+      state.incense.scentIndex = 0;
+      const scent = INCENSE_SCENTS[0];
+      dom.incenseBtn.classList.add("is-lit");
+      dom.incenseBtn.setAttribute("aria-pressed", "true");
+      dom.incenseBtn.title = `正在燃着「${scent}」线香 · 轻点换香（I）`;
+      sound.playMatchStrike();
+      clearTimeout(state.incense.timerId);
+      state.incense.timerId = setTimeout(() => extinguishIncense(true), 15 * 60 * 1000);
+      showToast(`点燃了一炷「${scent}」线香`);
+      return;
+    }
+    if (state.incense.scentIndex < INCENSE_SCENTS.length - 1) {
+      state.incense.scentIndex += 1;
+      const scent = INCENSE_SCENTS[state.incense.scentIndex];
+      dom.incenseBtn.title = `正在燃着「${scent}」线香 · 轻点熄灭（I）`;
+      sound.playMatchStrike();
+      clearTimeout(state.incense.timerId);
+      state.incense.timerId = setTimeout(() => extinguishIncense(true), 15 * 60 * 1000);
+      showToast(`换了一炷「${scent}」线香`);
+      return;
+    }
+    extinguishIncense(false);
   }
 
   /* ==================== 窗边专注计时器 ==================== */
@@ -2978,19 +3154,26 @@
 
   function syncTimerUI() {
     const t = state.timer;
+    const isBreak = t.phase === "break";
     const clockStr = formatTimerClock(t.remainingSec);
     const pct = t.totalSec > 0 ? Math.min(100, Math.max(0, ((t.totalSec - t.remainingSec) / t.totalSec) * 100)) : 0;
 
-    if (dom.timerDisplay) dom.timerDisplay.textContent = clockStr;
+    if (dom.timerDisplay) dom.timerDisplay.textContent = isBreak ? `小憩 ${clockStr}` : clockStr;
     if (dom.timerProgressFill) dom.timerProgressFill.style.width = `${pct.toFixed(1)}%`;
     if (dom.timerStartBtn) {
-      dom.timerStartBtn.textContent = t.running ? "暂停专注" : t.remainingSec < t.totalSec ? "继续专注" : "开始专注";
+      if (isBreak) {
+        dom.timerStartBtn.textContent = t.running ? "暂停小憩" : "继续小憩";
+      } else {
+        dom.timerStartBtn.textContent = t.running ? "暂停专注" : t.remainingSec < t.totalSec ? "继续专注" : "开始专注";
+      }
     }
     if (dom.timerToggleBtn) dom.timerToggleBtn.classList.toggle("is-running", t.running);
-    if (dom.timerToggleLabel) dom.timerToggleLabel.textContent = t.running ? clockStr : "计时";
+    if (dom.timerToggleLabel) {
+      dom.timerToggleLabel.textContent = t.running ? (isBreak ? `小憩 ${clockStr}` : clockStr) : "计时";
+    }
     if (dom.focusTimerBadge) {
       dom.focusTimerBadge.hidden = !t.running;
-      dom.focusTimerBadge.textContent = `⏱ ${clockStr}`;
+      dom.focusTimerBadge.textContent = isBreak ? `☕ 小憩 ${clockStr}` : `⏱ ${clockStr}`;
     }
     if (dom.timerTodayStat) {
       const today = getTodayLocalKey();
@@ -3001,7 +3184,7 @@
     }
     if (dom.timerPresets) {
       dom.timerPresets.querySelectorAll("[data-mins]").forEach((btn) => {
-        btn.classList.toggle("is-active", Number(btn.dataset.mins) === t.presetMins);
+        btn.classList.toggle("is-active", !isBreak && Number(btn.dataset.mins) === t.presetMins);
       });
     }
     updateDocumentTitle();
@@ -3017,39 +3200,48 @@
 
   function setTimerPreset(mins) {
     stopTimerInterval();
+    state.timer.phase = "focus";
     state.timer.presetMins = mins;
     state.timer.totalSec = mins * 60;
     state.timer.remainingSec = mins * 60;
     syncTimerUI();
   }
 
-  function toggleTimer() {
-    if (state.timer.running) {
-      stopTimerInterval();
-      syncTimerUI();
-      showToast("已暂停专注计时");
-      return;
-    }
-    if (state.timer.remainingSec <= 0) {
-      state.timer.remainingSec = state.timer.totalSec;
-    }
+  function startTimerLoop() {
     state.timer.running = true;
     state.timer.intervalId = setInterval(() => {
       state.timer.remainingSec -= 1;
       if (state.timer.remainingSec <= 0) {
         stopTimerInterval();
-        const today = getTodayLocalKey();
-        if (state.focusStats.date !== today) {
-          state.focusStats = { date: today, minutes: 0, sessions: 0 };
+        if (state.timer.phase === "focus") {
+          const today = getTodayLocalKey();
+          if (state.focusStats.date !== today) {
+            state.focusStats = { date: today, minutes: 0, sessions: 0 };
+          }
+          state.focusStats.minutes += state.timer.presetMins;
+          state.focusStats.sessions += 1;
+          saveJSON(STORAGE_KEYS.focusStats, state.focusStats);
+          sound.playBellChime();
+          renderDrawerStats();
+          if (state.prefs.autoBreak) {
+            state.timer.phase = "break";
+            state.timer.totalSec = 5 * 60;
+            state.timer.remainingSec = 5 * 60;
+            startTimerLoop();
+            showToast(`专注 ${state.timer.presetMins} 分钟完成，自动进入 5 分钟小憩`, { duration: 4200 });
+          } else {
+            state.timer.remainingSec = state.timer.totalSec;
+            syncTimerUI();
+            showToast(`专注 ${state.timer.presetMins} 分钟完成，歇一歇眼睛吧`, { duration: 4200 });
+          }
+        } else {
+          state.timer.phase = "focus";
+          state.timer.totalSec = state.timer.presetMins * 60;
+          state.timer.remainingSec = state.timer.totalSec;
+          sound.playBellChime();
+          syncTimerUI();
+          showToast("5 分钟小憩结束，精神饱满地继续吧", { duration: 4200 });
         }
-        state.focusStats.minutes += state.timer.presetMins;
-        state.focusStats.sessions += 1;
-        saveJSON(STORAGE_KEYS.focusStats, state.focusStats);
-        state.timer.remainingSec = state.timer.totalSec;
-        sound.playBellChime();
-        syncTimerUI();
-        renderDrawerStats();
-        showToast(`专注 ${state.timer.presetMins} 分钟完成，歇一歇眼睛吧`, { duration: 4200 });
       } else {
         syncTimerUI();
       }
@@ -3057,8 +3249,23 @@
     syncTimerUI();
   }
 
+  function toggleTimer() {
+    if (state.timer.running) {
+      stopTimerInterval();
+      syncTimerUI();
+      showToast(state.timer.phase === "break" ? "已暂停小憩倒计时" : "已暂停专注计时");
+      return;
+    }
+    if (state.timer.remainingSec <= 0) {
+      state.timer.remainingSec = state.timer.totalSec;
+    }
+    startTimerLoop();
+  }
+
   function resetTimer() {
     stopTimerInterval();
+    state.timer.phase = "focus";
+    state.timer.totalSec = state.timer.presetMins * 60;
     state.timer.remainingSec = state.timer.totalSec;
     syncTimerUI();
   }
@@ -3223,6 +3430,8 @@
       "morning-bamboo": { label: "清晨竹院", time: "dawn", weather: "clear", scenery: "bamboo", lamp: "off", layers: ["windchime", "stream"] },
       "snow-cabin": { label: "雪夜暖炉", time: "night", weather: "snow", scenery: "cabin", lamp: "on", layers: ["fireplace"] },
       "dusk-harbor": { label: "海港黄昏", time: "dusk", weather: "clear", scenery: "sea", lamp: "dim", layers: ["cafe"] },
+      "canal-rain": { label: "水乡夜雨", time: "night", weather: "rain", scenery: "canal", lamp: "on", layers: ["stream"] },
+      "autumn-rooftop": { label: "午后檐影", time: "day", weather: "clear", scenery: "rooftops", lamp: "off", layers: ["windchime", "cafe"] },
     };
 
     if (dom.atmospherePresets) {
@@ -3305,6 +3514,28 @@
       dom.focusSoundBtn.addEventListener("click", toggleSound);
     }
     dom.mugBtn.addEventListener("click", holdWarmTea);
+    if (dom.incenseBtn) {
+      dom.incenseBtn.addEventListener("click", toggleIncense);
+    }
+    if (dom.soundMixerList) {
+      dom.soundMixerList.addEventListener("input", (e) => {
+        const slider = e.target.closest("[data-mixer-layer]");
+        if (!slider) return;
+        const layer = slider.dataset.mixerLayer;
+        const val = Math.max(0, Math.min(100, Number(slider.value) || 0));
+        state.prefs.layerVolumes = { ...(state.prefs.layerVolumes || {}), [layer]: val };
+        saveJSON(STORAGE_KEYS.prefs, state.prefs);
+        sound.setLayerVolume(layer, val / 100);
+        const pctEl = slider.parentElement?.querySelector(".layer-mixer-pct");
+        if (pctEl) pctEl.textContent = `${val}%`;
+      });
+    }
+    if (dom.timerAutoBreak) {
+      dom.timerAutoBreak.addEventListener("change", () => {
+        state.prefs.autoBreak = Boolean(dom.timerAutoBreak.checked);
+        saveJSON(STORAGE_KEYS.prefs, state.prefs);
+      });
+    }
 
     // 今日留意：轻点柔和换一句
     if (dom.dailyCard) {
@@ -3706,6 +3937,9 @@
       } else if (key === "s") {
         e.preventDefault();
         toggleSound();
+      } else if (key === "i") {
+        e.preventDefault();
+        toggleIncense();
       } else if (key === "f") {
         e.preventDefault();
         setFocusMode(!state.focusMode);
@@ -3735,6 +3969,7 @@
     renderPlant();
     renderDrawer();
     renderWeatherPanel();
+    if (dom.timerAutoBreak) dom.timerAutoBreak.checked = Boolean(state.prefs.autoBreak);
     syncSoundLayerChips();
     syncTimerUI();
 
